@@ -9,3 +9,7 @@ The model registry separates shared framing and transport from the M10+ decoder.
 Diagnostics expose only model, firmware, update interval and successful-update status. Neither device identity nor raw frames are included.
 
 The M10+ display page in byte 42 maps to a diagnostic enum; unknown values are reported as unknown rather than rejecting otherwise valid measurements. Future display writes must use the same managed BLE session path as polling and verify the resulting reported state.
+
+## Display control
+
+The M10+ select entity uses a single managed GATT session. A per-device lock serializes it against polling and other display changes. Subscribe to notifications, write opcode 0x8B (one-byte page code 1–5, without ATT response), validate the 16-byte ACK with body 0x01, then request parameters using 0x84. Only accept the requested page if the 27-byte params reply (byte 22) confirms it. Both replies must match the device GUID and checksum; no raw identifiers are logged. The read-only display sensor and select share the confirmed state. Only the display field is updated; existing sensor readings and polling schedule are preserved. No command is automatically resent after a write failure or timeout.

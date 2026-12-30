@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import TemtopCoordinator
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.SELECT]
 type TemtopConfigEntry = ConfigEntry[TemtopCoordinator]
 
 

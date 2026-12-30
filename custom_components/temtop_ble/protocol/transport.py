@@ -6,8 +6,11 @@ import asyncio
 from collections.abc import Callable
 from typing import Any
 
-from .framing import NOTIFY_UUID, WRITE_UUID, ProtocolError, request_current
-from .m10_plus import Reading
+from .framing import (
+    DISPLAY_MODE, NOTIFY_UUID, PARAMS, WRITE_UUID, ProtocolError, request_current,
+    request_display_mode, request_params, validate_frame,
+)
+from .m10_plus import DISPLAY_MODES, Reading
 
 
 async def read_snapshot(
@@ -44,12 +47,67 @@ async def read_snapshot(
     finally:
         if not result.done():
             result.cancel()
+        await _close(client)
+
+async def _close(client: Any) -> None:
+    try:
+        async with asyncio.timeout(5):
+            if client.is_connected:
+                await client.stop_notify(NOTIFY_UUID)
+    except Exception:
+        pass
+    finally:
+        # Release the single connection even if notification cleanup fails.
+        await client.disconnect()
+
+
+async def set_display_mode(
+    client: Any,
+    guid: bytes,
+    option: str,
+    *,
+    timeout: float = 20,
+) -> str:
+    """Set an M10+ display page and verify the actual params readback."""
+    loop = asyncio.get_running_loop()
+    pending: asyncio.Future[bytes] | None = None
+    expected: int | None = None
+
+    def notify(_characteristic: Any, raw: bytearray) -> None:
+        if pending is None or pending.done():
+            return
+        frame = bytes(raw)
         try:
-            async with asyncio.timeout(5):
-                if client.is_connected:
-                    await client.stop_notify(NOTIFY_UUID)
-        except Exception:
-            pass
-        finally:
-            # Release the single connection even if notification cleanup fails.
-            await client.disconnect()
+            command = validate_frame(frame, guid)
+        except ProtocolError:
+            return
+        if command == expected:
+            pending.set_result(frame)
+
+    async def exchange(command: int, request: bytes) -> bytes:
+        nonlocal pending, expected
+        expected = command
+        pending = loop.create_future()
+        await client.write_gatt_char(WRITE_UUID, request, response=False)
+        return await pending
+
+    try:
+        page = next((value for value, name in DISPLAY_MODES.items() if name == option), None)
+        if page is None:
+            raise ProtocolError("Unsupported display mode")
+        async with asyncio.timeout(timeout):
+            await client.start_notify(NOTIFY_UUID, notify)
+            ack = await exchange(DISPLAY_MODE, request_display_mode(guid, page))
+            # The ACK's body is 1 for every accepted page, not an echo of the page.
+            if len(ack) != 16 or ack[2] != 0x0C or ack[14] != 1:
+                raise ProtocolError("Display change was not acknowledged")
+            params = await exchange(PARAMS, request_params(guid))
+            if len(params) != 27 or params[2] != 0x17:
+                raise ProtocolError("Unexpected M10+ params reply")
+            if DISPLAY_MODES.get(params[22]) != option:
+                raise ProtocolError("Display readback did not match the requested mode")
+            return option
+    finally:
+        if pending is not None and not pending.done():
+            pending.cancel()
+        await _close(client)

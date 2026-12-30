@@ -43,6 +43,18 @@
           "auto": "Automatic"
         }
       }
+    },
+    "select": {
+      "display_mode": {
+        "name": "Display mode",
+        "state": {
+          "pm25": "PM2.5",
+          "aqi": "AQI",
+          "co2": "CO₂",
+          "tvoc": "TVOC",
+          "auto": "Automatic"
+        }
+      }
     }
   }
 }

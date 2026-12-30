@@ -2,7 +2,7 @@
 
 Experimental native Home Assistant custom integration for the Temtop M10+ air quality monitor. No MQTT, vendor cloud or separate container. Uses Home Assistant's Bluetooth manager for discovery and active GATT connections.
 
-**Status: 0.1.1 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.1.1 adds experimental read-only display mode reporting. Bluetooth Proxy compatibility is a design goal, not a verified feature.
+**Status: 0.2.0 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; actual writes from the integration still need hardware verification. Bluetooth Proxy compatibility is a design goal, not a verified feature.
 
 ## Installation
 
@@ -14,11 +14,11 @@ Requires Home Assistant 2026.12 or newer (initial target, not a verified compati
 
 ## Entities
 
-PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is a read-only diagnostic enum (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
+PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is exposed as both a diagnostic enum and a select control (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. Control is confirmed via an explicit device-parameter readback, not optimistic state. Close the phone app before using the control. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
 
 ## Limitations
 
-Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection or device settings write support. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the entities become unavailable. Bluetooth proxies must support active connections.
+Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection or write support for settings other than the display page. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the entities become unavailable. Bluetooth proxies must support active connections.
 
 ## Development
 

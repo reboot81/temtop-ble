@@ -12,11 +12,11 @@ package.__path__ = [str(PACKAGE)]
 sys.modules["temtop_ble"] = package
 
 from temtop_ble.protocol.framing import (  # noqa: E402
-    ProtocolError, checksum, guid_from_name, request_current,
+    ProtocolError, checksum, guid_from_name, request_current, request_params, request_display_mode,
 )
 from temtop_ble.protocol.m10_plus import decode  # noqa: E402
 from temtop_ble.protocol.models import model_for_name  # noqa: E402
-from temtop_ble.protocol.transport import read_snapshot  # noqa: E402
+from temtop_ble.protocol.transport import read_snapshot, set_display_mode  # noqa: E402
 
 GUID = guid_from_name("M10+_12345678901234567890")
 
@@ -101,6 +101,25 @@ class DecoderTests(unittest.TestCase):
             self.assertIsNone(model_for_name(name))
         self.assertIsNotNone(model_for_name("M10+_12345678901234567890"))
 
+    def test_display_request_vectors(self):
+        # Synthetic GUID; the opcode, length and one-byte payload match the captured writes.
+        for value in range(1, 6):
+            with self.subTest(value=value):
+                frame = request_display_mode(GUID, value)
+                expected = bytes((0x5A, 0xA5, 0x0C, 0x8B)) + GUID + bytes((value,))
+                self.assertEqual(frame, expected + bytes((checksum(expected[2:]),)))
+
+    def test_display_request_rejects_unknown_mode(self):
+        for value in (0, 6, 255):
+            with self.assertRaises(ProtocolError):
+                request_display_mode(GUID, value)
+
+    def test_request_params(self):
+        frame = request_params(GUID)
+        self.assertEqual(frame[:4].hex(), "5aa50c84")
+        self.assertEqual(frame[14], 1)
+        self.assertEqual(frame[-1], checksum(frame[2:-1]))
+
     def test_request(self):
         frame = request_current(GUID)
         self.assertEqual(frame[:4].hex(), "5aa50c80")
@@ -155,6 +174,104 @@ class TransportTests(unittest.IsolatedAsyncioTestCase):
     async def test_cancel_cleanup(self):
         client = FakeClient(push=False)
         task = asyncio.create_task(read_snapshot(client, GUID, decode))
+        await asyncio.sleep(0)
+        task.cancel()
+        with self.assertRaises(asyncio.CancelledError):
+            await task
+        self.assertTrue(client.closed)
+
+
+def control_reply(opcode, body, guid=GUID):
+    # The captured ACK is 16 bytes; params replies are 27 bytes.
+    header = bytes((0xD5, 0xC8, len(body) + 11, opcode))
+    frame = header + guid + body
+    return frame + bytes((checksum(frame[2:]),))
+
+
+class ControlClient(FakeClient):
+    def __init__(self, *, ack=1, mode=None, no_ack=False, no_params=False,
+                 wrong_guid=False, bad_checksum=False, fail_write=False):
+        super().__init__()
+        self.ack = ack
+        self.mode = mode
+        self.no_ack = no_ack
+        self.no_params = no_params
+        self.wrong_guid = wrong_guid
+        self.bad_checksum = bad_checksum
+        self.fail_write = fail_write
+        self.writes = []
+
+    async def write_gatt_char(self, uuid, data, response):
+        self.writes.append((uuid, data, response))
+        if self.fail_write:
+            raise OSError("Write failed")
+        if data[3] == 0x8B:
+            self.requested = data[14]
+            # An unrelated notification must not count as acknowledgement.
+            self.callback(None, bytearray(sample(display_page=1)))
+            if not self.no_ack:
+                self.emit(control_reply(0x8B, bytes((self.ack,))))
+        elif data[3] == 0x84 and not self.no_params:
+            body = bytearray(12)
+            body[8] = self.requested if self.mode is None else self.mode
+            self.emit(control_reply(0x84, bytes(body)))
+
+    def emit(self, packet):
+        if self.wrong_guid:
+            packet = control_reply(packet[3], packet[14:-1], bytes(10))
+        if self.bad_checksum:
+            packet = packet[:-1] + bytes((packet[-1] ^ 1,))
+        self.callback(None, bytearray(packet))
+
+
+class DisplayControlTests(unittest.IsolatedAsyncioTestCase):
+    async def test_all_modes_confirmed(self):
+        for number, option in enumerate(("pm25", "aqi", "co2", "tvoc", "auto"), 1):
+            with self.subTest(option=option):
+                client = ControlClient()
+                self.assertEqual(await set_display_mode(client, GUID, option), option)
+                self.assertEqual([data[3] for _, data, _ in client.writes], [0x8B, 0x84])
+                self.assertEqual(client.writes[0][1][14], number)
+                self.assertTrue(all(not response for _, _, response in client.writes))
+                self.assertTrue(client.stopped and client.closed)
+
+    async def test_wrong_readback(self):
+        client = ControlClient(mode=1)
+        with self.assertRaises(ProtocolError):
+            await set_display_mode(client, GUID, "co2")
+        self.assertTrue(client.closed)
+
+    async def test_rejected_ack(self):
+        client = ControlClient(ack=0)
+        with self.assertRaises(ProtocolError):
+            await set_display_mode(client, GUID, "auto")
+        self.assertEqual(len(client.writes), 1)
+        self.assertTrue(client.closed)
+
+    async def test_no_ack_or_params(self):
+        for kwargs in ({"no_ack": True}, {"no_params": True}, {"wrong_guid": True}, {"bad_checksum": True}):
+            with self.subTest(kwargs=kwargs):
+                client = ControlClient(**kwargs)
+                with self.assertRaises(TimeoutError):
+                    await set_display_mode(client, GUID, "co2", timeout=0.01)
+                self.assertTrue(client.stopped and client.closed)
+
+    async def test_write_failure(self):
+        client = ControlClient(fail_write=True)
+        with self.assertRaises(OSError):
+            await set_display_mode(client, GUID, "co2")
+        self.assertTrue(client.closed)
+
+    async def test_invalid_option(self):
+        client = ControlClient()
+        with self.assertRaises(ProtocolError):
+            await set_display_mode(client, GUID, "invalid")
+        self.assertFalse(client.writes)
+        self.assertTrue(client.closed)
+
+    async def test_cancel_control(self):
+        client = ControlClient(no_ack=True)
+        task = asyncio.create_task(set_display_mode(client, GUID, "co2"))
         await asyncio.sleep(0)
         task.cancel()
         with self.assertRaises(asyncio.CancelledError):

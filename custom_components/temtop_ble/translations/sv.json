@@ -43,6 +43,18 @@
           "auto": "Automatisk"
         }
       }
+    },
+    "select": {
+      "display_mode": {
+        "name": "Displayläge",
+        "state": {
+          "pm25": "PM2.5",
+          "aqi": "AQI",
+          "co2": "CO₂",
+          "tvoc": "TVOC",
+          "auto": "Automatisk"
+        }
+      }
     }
   }
 }

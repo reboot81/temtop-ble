@@ -7,6 +7,7 @@ NOTIFY_UUID = "00010203-0405-0607-0809-0a0b0c0d2b10"
 WRITE_UUID = "00010203-0405-0607-0809-0a0b0c0d2b11"
 CURRENT = 0x80
 PARAMS = 0x84
+DISPLAY_MODE = 0x8B
 PUSH = 0xE1
 
 
@@ -26,11 +27,25 @@ def checksum(data: bytes) -> int:
     return sum(data) & 0xFF
 
 
-def request_current(guid: bytes) -> bytes:
+def _request(guid: bytes, command: int, value: int) -> bytes:
     if len(guid) != 10 or any(value > 99 for value in guid):
         raise ProtocolError("Invalid device GUID")
-    frame = bytes((0x5A, 0xA5, 12, CURRENT)) + guid + b"\x01"
+    frame = bytes((0x5A, 0xA5, 12, command)) + guid + bytes((value,))
     return frame + bytes((checksum(frame[2:]),))
+
+
+def request_current(guid: bytes) -> bytes:
+    return _request(guid, CURRENT, 1)
+
+
+def request_params(guid: bytes) -> bytes:
+    return _request(guid, PARAMS, 1)
+
+
+def request_display_mode(guid: bytes, mode: int) -> bytes:
+    if mode not in range(1, 6):
+        raise ProtocolError("Unsupported display mode")
+    return _request(guid, DISPLAY_MODE, mode)
 
 
 def validate_frame(frame: bytes, guid: bytes) -> int:

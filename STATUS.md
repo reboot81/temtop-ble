@@ -7,7 +7,9 @@ Development preview, not production-ready.
 - [x] Async fake-client tests (read, failure fallback, timeout, cancellation).
 - [x] Initial physical M10+ setup on Home Assistant 2026.12.4 with local UB500; all seven original sensors reported by user.
 - [x] Offline display mode decoder and diagnostic entity (v0.1.1).
-- [ ] Verify display state against all physical screen modes; capture vendor app write command if supported.
+- [x] User capture of original iOS app writes for all five display modes (0x8B), ACK and 0x84 request.
+- [x] Implement M10+ select control with validated ACK and parameter readback; offline transport tests.
+- [ ] Verify v0.2.0 control and readback on physical M10+ in Home Assistant (capture replies were truncated before the display byte).
 - [ ] Verify unload/options flow and sustained polling.
 - [ ] Verify on a physical M10+; compare all values and snapshot response with display.
 - [ ] Verify persistent BlueZ and local adapter, range, intermittent failures and proxy.
