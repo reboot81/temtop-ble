@@ -1,0 +1,43 @@
+"""Temtop vendor GATT framing and validation."""
+
+from __future__ import annotations
+
+SERVICE_UUID = "00010203-0405-0607-0809-0a0b0c0d1910"
+NOTIFY_UUID = "00010203-0405-0607-0809-0a0b0c0d2b10"
+WRITE_UUID = "00010203-0405-0607-0809-0a0b0c0d2b11"
+CURRENT = 0x80
+PARAMS = 0x84
+PUSH = 0xE1
+
+
+class ProtocolError(ValueError):
+    """Invalid or unsupported frame."""
+
+
+def guid_from_name(name: str) -> bytes:
+    """Encode the decimal pairs, not hexadecimal, in the advertised GUID."""
+    prefix, sep, digits = name.partition("_")
+    if prefix != "M10+" or not sep or len(digits) != 20 or not digits.isascii() or not digits.isdigit():
+        raise ProtocolError("Invalid M10+ advertised name")
+    return bytes(int(digits[i:i + 2]) for i in range(0, 20, 2))
+
+
+def checksum(data: bytes) -> int:
+    return sum(data) & 0xFF
+
+
+def request_current(guid: bytes) -> bytes:
+    if len(guid) != 10 or any(value > 99 for value in guid):
+        raise ProtocolError("Invalid device GUID")
+    frame = bytes((0x5A, 0xA5, 12, CURRENT)) + guid + b"\x01"
+    return frame + bytes((checksum(frame[2:]),))
+
+
+def validate_frame(frame: bytes, guid: bytes) -> int:
+    if len(frame) < 15 or frame[:2] != b"\xD5\xC8":
+        raise ProtocolError("Invalid header or frame length")
+    if checksum(frame[2:-1]) != frame[-1]:
+        raise ProtocolError("Invalid checksum")
+    if frame[4:14] != guid:
+        raise ProtocolError("Frame belongs to a different device")
+    return frame[3]

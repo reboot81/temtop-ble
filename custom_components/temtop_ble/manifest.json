@@ -1,0 +1,14 @@
+{
+  "domain": "temtop_ble",
+  "name": "Temtop BLE",
+  "bluetooth": [{"local_name": "M10+_*", "connectable": true}],
+  "codeowners": ["@reboot81"],
+  "config_flow": true,
+  "dependencies": ["bluetooth_adapters"],
+  "documentation": "https://github.com/reboot81/temtop-ble",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/reboot81/temtop-ble/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
