@@ -15,6 +15,13 @@ from .framing import (
 from .m10_plus import DISPLAY_MODES, SETTING_FIELDS, Params, Reading, decode_params
 
 
+PARAMS_READ_TIMEOUTS = (5, 10, 15)
+
+
+class ControlTimeout(TimeoutError):
+    """A control session timed out at a known, non-identifying stage."""
+
+
 async def read_snapshot(
     client: Any,
     guid: bytes,
@@ -147,6 +154,17 @@ async def set_display_mode(
         return option
 
 
+async def _read_control_params(exchange, guid: bytes) -> Params:
+    """Retry only the read-only request if a newly connected device is not ready."""
+    for attempt_timeout in PARAMS_READ_TIMEOUTS:
+        try:
+            async with asyncio.timeout(attempt_timeout):
+                return decode_params(await exchange(PARAMS, request_params(guid)), guid)
+        except TimeoutError:
+            continue
+    raise TimeoutError("No parameter response")
+
+
 async def set_setting(
     client: Any,
     guid: bytes,
@@ -156,15 +174,22 @@ async def set_setting(
     timeout: float = 90,
 ) -> Params:
     """Read, modify exactly one byte, write, and verify the entire settings block."""
-    async with _control_session(client, guid, timeout) as exchange:
-        if key not in SETTING_FIELDS or option not in SETTING_FIELDS[key][1].values():
-            raise ProtocolError("Unsupported setting or value")
-        initial = decode_params(await exchange(PARAMS, request_params(guid)), guid)
-        desired = initial.settings.with_option(key, option)
-        if desired == initial.settings.block:
-            return initial
-        _require_ack(await exchange(SETTINGS, request_settings(guid, desired)))
-        confirmed = decode_params(await exchange(PARAMS, request_params(guid)), guid)
-        if confirmed.settings.block != desired or confirmed.display_code != initial.display_code:
-            raise ProtocolError("Settings readback did not match the requested block")
-        return confirmed
+    stage = "notification subscription"
+    try:
+        async with _control_session(client, guid, timeout) as exchange:
+            if key not in SETTING_FIELDS or option not in SETTING_FIELDS[key][1].values():
+                raise ProtocolError("Unsupported setting or value")
+            stage = "initial parameter read"
+            initial = await _read_control_params(exchange, guid)
+            desired = initial.settings.with_option(key, option)
+            if desired == initial.settings.block:
+                return initial
+            stage = "settings write or acknowledgement"
+            _require_ack(await exchange(SETTINGS, request_settings(guid, desired)))
+            stage = "settings readback"
+            confirmed = await _read_control_params(exchange, guid)
+            if confirmed.settings.block != desired or confirmed.display_code != initial.display_code:
+                raise ProtocolError("Settings readback did not match the requested block")
+            return confirmed
+    except TimeoutError:
+        raise ControlTimeout(f"Timeout during {stage}") from None

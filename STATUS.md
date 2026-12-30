@@ -26,3 +26,7 @@ Development preview, not production-ready.
 - [x] Add audible alerts switch from full capture (v0.3.1); synthetic round-trip tests preserve unrelated bytes.
 - [ ] Verify audible alerts switch and all other settings on the physical monitor.
 - [ ] TODO (deferred): calibration. Document the vendor procedure and prerequisites, capture the complete BLE exchange and verify which sensors and stored values are affected before implementing a deliberately invoked control. Do not send unknown calibration commands.
+
+- [x] Analyze Linux HCI capture: MTU 247; initial params request sent without a reply in the captured eight seconds; no settings write observed.
+- [x] Add bounded read-only retries and timeout stage diagnostics in v0.3.2; offline tests cover transient and persistent read failures and a missing ACK without repeating writes.
+- [ ] Verify v0.3.2 settings control on physical M10+; capture the full operation until completion or error if it still fails.

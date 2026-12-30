@@ -304,7 +304,7 @@ class SettingsClient(FakeClient):
         self.writes.append(data)
         if data[3] == 0x84:
             self.reads += 1
-            if self.failure == "missing_initial" and self.reads == 1:
+            if self.failure == "all_reads_missing" or (self.failure == "missing_initial" and self.reads == 1):
                 return
             packet = settings_reply(self.block, page=2 if self.failure == "display_changed" and self.reads == 2 else 4)
             if self.failure == "invalid_initial" and self.reads == 1:
@@ -378,6 +378,33 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
     def test_unknown_alert_value(self):
         block = bytes((1, 0, 0, 1, 255, 0, 0, 2))
         self.assertIsNone(decode_params(settings_reply(block), GUID).settings.option("audible_alerts"))
+
+    async def test_retry_initial_read_and_write_once(self):
+        client = SettingsClient(failure="missing_initial")
+        with patch("temtop_ble.protocol.transport.PARAMS_READ_TIMEOUTS", (0.01, 0.02, 0.03), create=True):
+            result = await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.25)
+        self.assertEqual(result.settings.option("temperature_unit"), "fahrenheit")
+        self.assertEqual([frame[3] for frame in client.writes], [0x84, 0x84, 0x82, 0x84])
+
+    async def test_retry_readback_without_repeating_write(self):
+        client = SettingsClient(failure="missing_readback")
+        with patch("temtop_ble.protocol.transport.PARAMS_READ_TIMEOUTS", (0.01, 0.02, 0.03), create=True):
+            result = await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.25)
+        self.assertEqual(result.settings.option("temperature_unit"), "fahrenheit")
+        self.assertEqual([frame[3] for frame in client.writes], [0x84, 0x82, 0x84, 0x84])
+
+    async def test_exhausted_initial_read_does_not_write(self):
+        client = SettingsClient(failure="all_reads_missing")
+        with patch("temtop_ble.protocol.transport.PARAMS_READ_TIMEOUTS", (0.01, 0.02, 0.03), create=True):
+            with self.assertRaisesRegex(TimeoutError, "initial parameter read"):
+                await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.25)
+        self.assertEqual([frame[3] for frame in client.writes], [0x84, 0x84, 0x84])
+
+    async def test_ack_timeout_identifies_stage_and_does_not_repeat_write(self):
+        client = SettingsClient(failure="missing_ack")
+        with self.assertRaisesRegex(TimeoutError, "settings write or acknowledgement"):
+            await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.01)
+        self.assertEqual([frame[3] for frame in client.writes], [0x84, 0x82])
 
     async def test_invalid_or_missing_initial_read_prevents_write(self):
         for failure in ("missing_initial", "invalid_initial"):

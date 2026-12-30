@@ -23,3 +23,5 @@
 - Device settings controls (0.3.0): the full PacketLogger capture confirms the shared 0x82 eight-byte write and its projection from 0x84. Preserve undocumented fields using a fresh read-modify-write cycle; verify all eight bytes and unchanged display after ACK. Never commit the capture or device GUID. Use separate selects for display temperature unit, clock format and EPA AQI standard. Allow 90 seconds for the three exchanges; no automatic write retries. Native HA temperature data remains Celsius.
 
 - Audible alerts (0.3.1): full capture confirms writable block byte 4, 0 off and 1 on. Expose a switch, using the existing read-modify-write transaction and strict readback. Calibration is explicitly deferred; no calibration command is implemented or guessed.
+
+- Settings read retry (0.3.2): the Linux capture establishes MTU 247, so the 23-byte settings command fits. The first 0x84 request was unanswered during the capture and no 0x82 write occurred. Retry only read-only params requests (5/10/15 second budgets), preserve the 90-second session deadline, strict readback, and the single-write policy. Surface the stage of a timeout without identifiers.

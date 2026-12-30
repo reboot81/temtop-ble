@@ -17,7 +17,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .const import CONF_GUID, CONF_INTERVAL, CONF_MODEL, DEFAULT_INTERVAL, DOMAIN
 from .protocol.m10_plus import DISPLAY_MODES, SETTING_FIELDS, Reading
 from .protocol.models import MODELS
-from .protocol.transport import read_snapshot, set_display_mode, set_setting
+from .protocol.transport import ControlTimeout, read_snapshot, set_display_mode, set_setting
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -79,6 +79,8 @@ class TemtopCoordinator(DataUpdateCoordinator[Reading]):
             try:
                 client = await self._connect()
                 confirmed = await set_setting(client, self.guid, key, option)
+            except ControlTimeout as err:
+                raise HomeAssistantError(f"Setting could not be verified: {err}") from None
             except Exception as err:
                 raise HomeAssistantError(
                     f"Setting could not be verified ({type(err).__name__})"
