@@ -21,7 +21,7 @@ Development preview, not production-ready.
 - [ ] Add HA integration tests, validate HACS packaging and release.
 
 - [x] Parse full user capture offline, map the 0x82 settings block and implement the three select controls with strict read-modify-write verification (v0.3.0).
-- [ ] Verify all three settings controls and temperature reading on physical M10+; ensure AQI standard changes only AQI calculation and all other settings remain intact.
+- [ ] Verify AQI standard control and temperature reading on physical M10+; ensure AQI standard changes only AQI calculation and all other settings remain intact.
 
 - [x] Add audible alerts switch from full capture (v0.3.1); synthetic round-trip tests preserve unrelated bytes.
 - [ ] Verify audible alerts switch and all other settings on the physical monitor.
@@ -41,3 +41,6 @@ Development preview, not production-ready.
 - [x] Add phone-disconnection and setup-latency guidance to the discovery and manual setup dialogs in English and Swedish (v0.3.4).
 
 - [x] User reports successful operation after Home Assistant restart (31-second initialization), with English and Swedish verified. Add actual device-page screenshots to README.
+
+- [x] User confirms clock format control works on physical M10+.
+- [x] Rename translated TVOC entity to TVOC without an unverified concentration unit; stable unique ID and device-reported value are unchanged (v0.3.5).

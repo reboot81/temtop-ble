@@ -25,12 +25,13 @@ Fully local device communication. No MQTT, Temtop account, vendor cloud or separ
 - [Languages](#languages)
 - [Supported hardware](#supported-hardware)
 - [Known limitations](#known-limitations)
+- [Help wanted](#help-wanted)
 - [Development](#development)
 - [Acknowledgements](#acknowledgements)
 
 ## Screenshots
 
-Actual Temtop M10+ device page in Home Assistant.
+Actual Temtop M10+ device page in Home Assistant (version 0.3.4).
 
 | Sensors and diagnostics | Controls |
 | :---: | :---: |
@@ -52,7 +53,7 @@ Actual Temtop M10+ device page in Home Assistant.
 | Temperature | °C |
 | Humidity | % |
 | Air quality index (AQI) | Device-reported index |
-| TVOC | Raw value |
+| TVOC | Device-reported value; unit to be confirmed |
 | Battery | % (estimated from battery bars) |
 | Display mode | Current setting (diagnostic) |
 
@@ -74,7 +75,7 @@ The temperature unit control changes the monitor's display, not the native Celsi
 ### Home Assistant Marketplace (recommended)
 
 1. Open **Settings → Marketplace** and connect GitHub if prompted.
-2. Select **Add from link** and enter `https://github.com/reboot81/temtop-ble`.
+2. Select **Add from link** and enter `https://github.com/reboot81/temtop-ble`
 3. Add it as an integration, if prompted for a type.
 4. Open **Temtop BLE**, install it and restart Home Assistant.
 
@@ -123,19 +124,29 @@ English and Swedish are included and tested. Home Assistant supplies translation
 
 | Model | Firmware | Tested environment | Verified |
 | --- | --- | --- | --- |
-| Temtop M10+ | 2.6 | Home Assistant Container 2026.12.4, TP-Link UB500 | Discovery, sensors, display control, Celsius/Fahrenheit, audible alerts, English and Swedish UI, successful restart (31 s initialization) |
+| Temtop M10+ | 2.6 | Home Assistant Container 2026.12.4, TP-Link UB500 | Discovery, sensors, display control, Celsius/Fahrenheit, clock format, audible alerts, English and Swedish UI, successful restart (31 s initialization) |
 
 Other Temtop models are not yet supported. Bluetooth proxies must support active connections; proxy compatibility has not been verified.
 
 ## Known limitations
 
-- The TVOC concentration unit is unconfirmed; its sensor exposes the raw reading.
 - Battery percentage is estimated from the monitor's battery bars.
-- Clock format and AQI standard are implemented but still await physical Home Assistant verification.
+- AQI standard is implemented but still awaits individual verification in Home Assistant.
 - Measurement entities become unavailable on failed polling. The local polling interval control remains available while the integration is loaded.
 - Close the mobile app when using the integration: the monitor accepts one BLE connection at a time.
 
 Calibration, OTA firmware upgrades and historical data import are not implemented. See [STATUS.md](STATUS.md) for the development backlog.
+
+## Help wanted
+
+Contributions to protocol research and additional hardware support are welcome.
+
+- **TVOC:** confirm the unit of the device-reported value using the monitor, vendor app or documentation.
+- **M10+ BLE protocol:** help identify the remaining undocumented measurement and settings fields, with before-and-after observations where possible.
+- **Other Temtop models:** M10, M10i, C1+, S1 and S1+ are potential candidates. Share verified GATT UUIDs, packet layouts and model-specific observations, or open a pull request with a tested decoder.
+- **Bluetooth proxies:** report results with active ESPHome Bluetooth proxy connections, including hardware and Home Assistant versions.
+
+Open a [GitHub issue](https://github.com/reboot81/temtop-ble/issues) or submit a pull request. Please include model, firmware and reproducible observations, and remove Bluetooth addresses, device identifiers and other private data before sharing captures.
 
 ## Development
 
@@ -161,4 +172,4 @@ This integration builds on the reverse-engineering work of the Temtop community.
 
 The implementation is independently written. Additional M10+ control commands were analyzed using captures from the Temtop mobile app. The controls verified in Home Assistant are listed under Supported hardware. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing and protocol references.
 
-Licensed under [Apache 2.0](LICENSE). Independent project, not affiliated with Temtop or Elitech.
+Licensed under [Apache 2.0](LICENSE).

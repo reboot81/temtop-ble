@@ -22,7 +22,7 @@
   "entity": {
     "sensor": {
       "tvoc": {
-        "name": "TVOC (råvärde)"
+        "name": "TVOC"
       },
       "display_mode": {
         "name": "Displayläge",

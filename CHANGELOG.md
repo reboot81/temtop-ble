@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.5
+
+- Rename the TVOC entity to TVOC; its concentration unit remains to be confirmed.
+- Record physical verification of the clock format control.
+- Add a Help wanted section for protocol research and additional models.
+
 ## 0.3.4
 
 - Clarify first-time setup: disconnect the phone, close the Temtop app and allow a couple of minutes for the initial connection.

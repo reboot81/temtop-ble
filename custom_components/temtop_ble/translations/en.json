@@ -22,7 +22,7 @@
   "entity": {
     "sensor": {
       "tvoc": {
-        "name": "TVOC (raw)"
+        "name": "TVOC"
       },
       "display_mode": {
         "name": "Display mode",
