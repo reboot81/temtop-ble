@@ -39,3 +39,5 @@ Development preview, not production-ready.
 - [ ] TODO (deferred): OTA upgrade; no BLE transfer captured when app reported current firmware as latest.
 
 - [x] Add phone-disconnection and setup-latency guidance to the discovery and manual setup dialogs in English and Swedish (v0.3.4).
+
+- [x] User reports successful operation after Home Assistant restart (31-second initialization), with English and Swedish verified. Add actual device-page screenshots to README.

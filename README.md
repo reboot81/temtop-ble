@@ -1,13 +1,40 @@
-# Temtop BLE — Home Assistant integration
+# Temtop BLE
+
+**Local air quality monitoring and control for Home Assistant.**
 
 [![Tests](https://github.com/reboot81/temtop-ble/actions/workflows/test.yml/badge.svg)](https://github.com/reboot81/temtop-ble/actions/workflows/test.yml)
+[![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.12%2B-18BCF2?logo=homeassistant&logoColor=white)](#installation)
+[![Bluetooth LE](https://img.shields.io/badge/Bluetooth-LE-0875D1?logo=bluetooth&logoColor=white)](#features)
+[![Languages](https://img.shields.io/badge/languages-EN%20%7C%20SV-64748B)](#languages)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/reboot81/temtop-ble)](https://github.com/reboot81/temtop-ble/commits/main/)
 
 Monitor and control your **Temtop M10+** air quality meter directly from Home Assistant over Bluetooth Low Energy (BLE).
 
 Fully local device communication. No MQTT, Temtop account, vendor cloud or separate container. Uses Home Assistant's built-in Bluetooth manager for discovery and connections.
 
-**Status:** Development preview · Home Assistant 2026.12+ · [Changelog](CHANGELOG.md)
+**Status:** Development preview · [Changelog](CHANGELOG.md)
+
+## Table of contents
+
+- [Screenshots](#screenshots)
+- [Features](#features)
+- [Installation](#installation)
+- [Setup](#setup)
+- [Using the controls](#using-the-controls)
+- [Languages](#languages)
+- [Supported hardware](#supported-hardware)
+- [Known limitations](#known-limitations)
+- [Development](#development)
+- [Acknowledgements](#acknowledgements)
+
+## Screenshots
+
+Actual Temtop M10+ device page in Home Assistant.
+
+| Sensors and diagnostics | Controls |
+| :---: | :---: |
+| <img src="docs/images/sensors.webp" alt="Home Assistant air quality sensors and battery diagnostics" width="370"> | <img src="docs/images/controls.webp" alt="Home Assistant Temtop M10+ controls" width="370"> |
 
 ## Features
 
@@ -71,7 +98,8 @@ Restart Home Assistant.
 2. Close the Temtop mobile app.
 3. Go to **Settings → Devices & services**.
 4. Add the discovered monitor, or select **Add integration → Temtop BLE** and choose the device.
-5. On the device page, adjust the polling interval if needed. No YAML configuration is required.
+5. Wait for the first BLE snapshot to complete. Initial setup or startup may take a little while (31 seconds after a restart in the tested setup).
+6. On the device page, adjust the polling interval if needed. No YAML configuration is required.
 
 ## Using the controls
 
@@ -87,11 +115,15 @@ On the reported Home Assistant device page, changes may be submitted only when t
 
 This is an observed UI workaround, not a Bluetooth protocol requirement.
 
+## Languages
+
+English and Swedish are included and tested. Home Assistant supplies translations for standard sensor types; this integration translates its own controls and setup messages. Entity names are generated in the system language when the entities are created, while the interface follows the user profile. Changing the language does not necessarily rename existing entity IDs.
+
 ## Supported hardware
 
 | Model | Firmware | Tested environment | Verified |
 | --- | --- | --- | --- |
-| Temtop M10+ | 2.6 | Home Assistant Container 2026.12.4, TP-Link UB500 | Discovery, initial sensors, display control, Celsius/Fahrenheit and audible alerts |
+| Temtop M10+ | 2.6 | Home Assistant Container 2026.12.4, TP-Link UB500 | Discovery, sensors, display control, Celsius/Fahrenheit, audible alerts, English and Swedish UI, successful restart (31 s initialization) |
 
 Other Temtop models are not yet supported. Bluetooth proxies must support active connections; proxy compatibility has not been verified.
 
