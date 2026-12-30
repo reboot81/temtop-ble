@@ -34,5 +34,6 @@ Development preview, not production-ready.
 - [x] User confirms audible alerts and Celsius/Fahrenheit controls work in v0.3.2 on physical hardware.
 - [x] Display raw firmware 26 as 2.6 to match the vendor app (v0.3.3).
 - [ ] Verify device registry display and firmware encoding on additional versions.
-- [ ] Investigate user-reported delayed select action until clicking elsewhere; distinguish frontend dispatch from BLE timing.
+- [x] Document user-observed focus-loss behavior, Bluetooth icon toggling, ~30-second operation latency and the navigate-back/reopen workflow. User accepts current behavior.
+- [ ] Optional future investigation: measure the contribution of connection establishment, lock wait and BLE request timing if latency becomes a concern.
 - [ ] TODO (deferred): OTA upgrade; no BLE transfer captured when app reported current firmware as latest.

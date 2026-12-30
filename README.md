@@ -16,9 +16,21 @@ Requires Home Assistant 2026.12 or newer (initial target, not a verified compati
 
 PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is exposed as both a diagnostic enum and a select control (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. The configured display mode is read via a separate device-parameter request on every poll and after every control operation. Missing or invalid settings replies leave the display mode unknown without discarding valid measurements. Control is not optimistic. Close the phone app before using the control. Three additional select controls configure the monitor temperature display unit, clock format and AQI standard; a switch turns audible alerts on or off. Each change reads current settings, modifies only the target byte, writes the complete device settings block and verifies the returned block; unknown or missing settings replies are not guessed. The HA temperature sensor continues to report native Celsius, independent of the monitor display setting. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
 
+## Using the controls
+
+The integration opens a new BLE connection for each polling session or device control operation and closes it when finished. The Bluetooth icon on the monitor may turn on and off as a result. Operations are serialized and settings are read back before being reported as confirmed. A settings change has taken around 30 seconds in testing on a local Bluetooth adapter; this is not a guaranteed response time. Connection setup and waiting for parameter replies contribute to the perceived delay. The exact timing breakdown has not been measured.
+
+On the reported Home Assistant device page, a selection can appear to take effect only after the control loses focus. If changing multiple settings:
+
+1. Change one setting and click elsewhere to leave the control.
+2. Navigate back from the device page, then reopen the integration and its device page.
+3. Confirm the previous change has completed before making the next one.
+
+This is a user-tested workflow for the observed interface behavior, not an additional BLE protocol requirement. Avoid sending several changes in quick succession, and keep the Temtop mobile app closed while using the integration.
+
 ## Limitations
 
-Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection, calibration or support for writes beyond the documented display and settings controls. Calibration is deferred to a future version. Settings writes have synthetic transport tests but still need physical Home Assistant verification. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the measurement and display entities become unavailable; the local polling interval control remains available while the integration is loaded. Bluetooth proxies must support active connections.
+Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection, calibration or support for writes beyond the documented display and settings controls. Calibration is deferred to a future version. Settings writes have synthetic transport tests; Celsius/Fahrenheit and audible alerts have been verified by the user on a physical M10+, while clock format and AQI standard still need physical Home Assistant verification. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the measurement and display entities become unavailable; the local polling interval control remains available while the integration is loaded. Bluetooth proxies must support active connections.
 
 ## Development
 
