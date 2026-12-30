@@ -121,6 +121,12 @@ Report bugs or request features through [GitHub Issues](https://github.com/reboo
 
 ## Acknowledgements
 
-Protocol research informed by [temtop-m10plus-cli](https://github.com/er0603/temtop-m10plus-cli), [temtop-m10-mqtt](https://github.com/innonate/temtop-m10-mqtt) and [hacs-temtop](https://github.com/JohnJocoo/hacs-temtop). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+This integration builds on the reverse-engineering work of the Temtop community. Thanks to:
+
+- **[innonate/temtop-m10-mqtt](https://github.com/innonate/temtop-m10-mqtt)** (MIT) — documented the M10+ BLE service and notification UUIDs, 47-byte measurement layout, sensor scaling and checksum. Its call for a native Home Assistant integration helped motivate this project.
+- **[er0603/temtop-m10plus-cli](https://github.com/er0603/temtop-m10plus-cli)** (MIT) — expanded M10+ protocol knowledge with device identification, request framing, parameter readback, battery bars and display-mode decoding.
+- **[JohnJocoo/hacs-temtop](https://github.com/JohnJocoo/hacs-temtop)** (Apache 2.0) — provided a useful reference for Home Assistant-managed BLE sessions and the related C1+ device protocol.
+
+The implementation is independently written. Additional M10+ control commands were analyzed using captures from the Temtop mobile app. The controls verified in Home Assistant are listed under Supported hardware. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for licensing and protocol references.
 
 Licensed under [Apache 2.0](LICENSE). Independent project, not affiliated with Temtop or Elitech.
