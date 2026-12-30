@@ -15,9 +15,9 @@ sys.modules["temtop_ble"] = package
 from temtop_ble.protocol.framing import (  # noqa: E402
     ProtocolError, checksum, guid_from_name, request_current, request_params, request_display_mode,
 )
-from temtop_ble.protocol.m10_plus import decode  # noqa: E402
+from temtop_ble.protocol.m10_plus import decode, decode_params  # noqa: E402
 from temtop_ble.protocol.models import model_for_name  # noqa: E402
-from temtop_ble.protocol.transport import read_snapshot, set_display_mode  # noqa: E402
+from temtop_ble.protocol.transport import read_snapshot, set_display_mode, set_setting  # noqa: E402
 
 GUID = guid_from_name("M10+_12345678901234567890")
 
@@ -61,6 +61,7 @@ class DecoderTests(unittest.TestCase):
             with self.subTest(page=page):
                 reading = decode(sample(display_page=page), GUID)
                 self.assertIsNone(reading.display_mode)
+                self.assertIsNone(reading.settings)
                 self.assertEqual(reading.co2, 610)
 
     def test_display_page_snapshot(self):
@@ -284,6 +285,116 @@ class SnapshotDisplayTests(unittest.IsolatedAsyncioTestCase):
     async def test_unknown_params_mode(self):
         client = SnapshotParamsClient(page=255)
         self.assertIsNone((await read_snapshot(client, GUID, decode)).display_mode)
+
+
+def settings_reply(block, page=4):
+    # Synthetic settings values including opaque bytes that must survive a write.
+    return control_reply(0x84, bytes((4,)) + block[:7] + bytes((page,)) + block[7:] + b"\x00\x1a")
+
+
+class SettingsClient(FakeClient):
+    def __init__(self, *, block=bytes((1, 17, 18, 1, 1, 19, 20, 2)), failure=None):
+        super().__init__()
+        self.block = block
+        self.failure = failure
+        self.writes = []
+        self.reads = 0
+
+    async def write_gatt_char(self, uuid, data, response):
+        self.writes.append(data)
+        if data[3] == 0x84:
+            self.reads += 1
+            if self.failure == "missing_initial" and self.reads == 1:
+                return
+            packet = settings_reply(self.block, page=2 if self.failure == "display_changed" and self.reads == 2 else 4)
+            if self.failure == "invalid_initial" and self.reads == 1:
+                packet = packet[:-1] + bytes((packet[-1] ^ 1,))
+            if self.failure == "missing_readback" and self.reads == 2:
+                return
+            self.callback(None, bytearray(packet))
+        elif data[3] == 0x82:
+            if self.failure != "ignored":
+                self.block = data[14:-1]
+            if self.failure == "other_changed":
+                self.block = self.block[:1] + b"\x7f" + self.block[2:]
+            if self.failure != "missing_ack":
+                self.callback(None, bytearray(control_reply(0x82, bytes((0 if self.failure == "rejected" else 1,)))))
+        elif data[3] == 0x80:
+            self.callback(None, bytearray(sample()))
+
+
+class SettingsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_settings_readback(self):
+        client = SettingsClient()
+        result = await read_snapshot(client, GUID, decode)
+        self.assertEqual(result.display_mode, "tvoc")
+        self.assertEqual(result.settings.option("temperature_unit"), "celsius")
+        self.assertEqual(result.settings.option("clock_format"), "24h")
+        self.assertEqual(result.settings.option("aqi_standard"), "epa_2024")
+        self.assertEqual(result.settings.block, client.block)
+
+    async def test_all_settings_preserve_remaining_bytes(self):
+        for key, option, index, code in (
+            ("temperature_unit", "fahrenheit", 0, 2),
+            ("clock_format", "12h", 7, 1),
+            ("aqi_standard", "epa_2012", 3, 0),
+        ):
+            with self.subTest(key=key):
+                client = SettingsClient()
+                original = client.block
+                result = await set_setting(client, GUID, key, option)
+                self.assertEqual([frame[3] for frame in client.writes], [0x84, 0x82, 0x84])
+                request = client.writes[1]
+                self.assertEqual(request[:4], bytes.fromhex("5aa51382"))
+                self.assertEqual(len(request), 23)
+                expected = original[:index] + bytes((code,)) + original[index + 1:]
+                self.assertEqual(request[14:-1], expected)
+                self.assertEqual(request[-1], checksum(request[2:-1]))
+                self.assertEqual(result.settings.block, expected)
+                self.assertEqual(result.settings.option(key), option)
+                self.assertTrue(client.closed)
+
+    async def test_reverse_settings(self):
+        for key, option, index, code in (
+            ("temperature_unit", "celsius", 0, 1),
+            ("clock_format", "24h", 7, 2),
+            ("aqi_standard", "epa_2024", 3, 1),
+        ):
+            client = SettingsClient(block=bytes((2, 17, 18, 0, 1, 19, 20, 1)))
+            result = await set_setting(client, GUID, key, option)
+            self.assertEqual(result.settings.block[index], code)
+            self.assertEqual(result.settings.option(key), option)
+
+    async def test_invalid_or_missing_initial_read_prevents_write(self):
+        for failure in ("missing_initial", "invalid_initial"):
+            client = SettingsClient(failure=failure)
+            with self.assertRaises(TimeoutError):
+                await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.01)
+            self.assertEqual([frame[3] for frame in client.writes], [0x84])
+            self.assertTrue(client.closed)
+
+    async def test_invalid_option_and_noop(self):
+        client = SettingsClient()
+        with self.assertRaises(ProtocolError):
+            await set_setting(client, GUID, "temperature_unit", "invalid")
+        self.assertFalse(client.writes)
+        client = SettingsClient()
+        await set_setting(client, GUID, "temperature_unit", "celsius")
+        self.assertEqual([frame[3] for frame in client.writes], [0x84])
+
+    async def test_rejected_unverified_or_collateral_change(self):
+        for failure in ("ignored", "other_changed", "display_changed", "rejected", "missing_ack", "missing_readback"):
+            with self.subTest(failure=failure):
+                client = SettingsClient(failure=failure)
+                with self.assertRaises((ProtocolError, TimeoutError)):
+                    await set_setting(client, GUID, "temperature_unit", "fahrenheit", timeout=0.01)
+                self.assertEqual(sum(frame[3] == 0x82 for frame in client.writes), 1)
+                self.assertTrue(client.closed)
+
+    def test_unknown_settings_values(self):
+        params = decode_params(settings_reply(bytes(7) + b"\xff"), GUID)
+        self.assertIsNone(params.settings.option("temperature_unit"))
+        self.assertIsNone(params.settings.option("clock_format"))
 
 
 class DisplayControlTests(unittest.IsolatedAsyncioTestCase):

@@ -9,6 +9,39 @@ from .framing import CURRENT, PARAMS, PUSH, ProtocolError, validate_frame
 
 
 DISPLAY_MODES = {1: "pm25", 2: "aqi", 3: "co2", 4: "tvoc", 5: "auto"}
+SETTING_FIELDS = {
+    "temperature_unit": (0, {1: "celsius", 2: "fahrenheit"}),
+    "aqi_standard": (3, {0: "epa_2012", 1: "epa_2024"}),
+    "clock_format": (7, {1: "12h", 2: "24h"}),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    block: bytes
+
+    def option(self, key: str) -> str | None:
+        index, options = SETTING_FIELDS[key]
+        return options.get(self.block[index])
+
+    def with_option(self, key: str, option: str) -> bytes:
+        if key not in SETTING_FIELDS:
+            raise ProtocolError("Unsupported setting")
+        index, options = SETTING_FIELDS[key]
+        value = next((code for code, name in options.items() if name == option), None)
+        if value is None:
+            raise ProtocolError("Unsupported setting value")
+        return self.block[:index] + bytes((value,)) + self.block[index + 1:]
+
+
+@dataclass(frozen=True, slots=True)
+class Params:
+    settings: Settings
+    display_code: int
+
+    @property
+    def display_mode(self) -> str | None:
+        return DISPLAY_MODES.get(self.display_code)
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,6 +55,7 @@ class Reading:
     battery_bars: int | None
     firmware: int
     display_mode: str | None = None
+    settings: Settings | None = None
 
     @property
     def battery(self) -> int | None:
@@ -42,8 +76,12 @@ def decode(frame: bytes, guid: bytes) -> Reading | None:
                    bars if bars <= 4 else None, unpack_from(">H", frame, 44)[0],
                    DISPLAY_MODES.get(frame[42]))
 
-def decode_display_params(frame: bytes, guid: bytes) -> str | None:
-    """Decode the configured display page from the parameter reply."""
+def decode_params(frame: bytes, guid: bytes) -> Params:
+    """Extract the eight writable bytes, excluding battery, display and firmware."""
     if validate_frame(frame, guid) != PARAMS or len(frame) != 27 or frame[2] != 0x17:
         raise ProtocolError("Unexpected M10+ params reply")
-    return DISPLAY_MODES.get(frame[22])
+    return Params(Settings(frame[15:22] + frame[23:24]), frame[22])
+
+
+def decode_display_params(frame: bytes, guid: bytes) -> str | None:
+    return decode_params(frame, guid).display_mode

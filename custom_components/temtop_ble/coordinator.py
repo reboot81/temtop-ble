@@ -15,9 +15,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import CONF_GUID, CONF_INTERVAL, CONF_MODEL, DEFAULT_INTERVAL, DOMAIN
-from .protocol.m10_plus import DISPLAY_MODES, Reading
+from .protocol.m10_plus import DISPLAY_MODES, SETTING_FIELDS, Reading
 from .protocol.models import MODELS
-from .protocol.transport import read_snapshot, set_display_mode
+from .protocol.transport import read_snapshot, set_display_mode, set_setting
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -68,4 +68,22 @@ class TemtopCoordinator(DataUpdateCoordinator[Reading]):
                 ) from None
             # Preserve polling cadence and availability; only the display field is fresh.
             self.data = replace(self.data, display_mode=confirmed)
+            self.async_update_listeners()
+
+
+    async def async_set_setting(self, key: str, option: str) -> None:
+        if (self.model.name != "M10+" or key not in SETTING_FIELDS
+                or option not in SETTING_FIELDS[key][1].values()):
+            raise HomeAssistantError("Unsupported setting")
+        async with self._session_lock:
+            try:
+                client = await self._connect()
+                confirmed = await set_setting(client, self.guid, key, option)
+            except Exception as err:
+                raise HomeAssistantError(
+                    f"Setting could not be verified ({type(err).__name__})"
+                ) from None
+            self.data = replace(
+                self.data, settings=confirmed.settings, display_mode=confirmed.display_mode
+            )
             self.async_update_listeners()

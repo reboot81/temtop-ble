@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import Any
 
 from .framing import (
-    DISPLAY_MODE, NOTIFY_UUID, PARAMS, WRITE_UUID, ProtocolError, request_current,
-    request_display_mode, request_params, validate_frame,
+    DISPLAY_MODE, NOTIFY_UUID, PARAMS, SETTINGS, WRITE_UUID, ProtocolError, request_current,
+    request_display_mode, request_params, request_settings, validate_frame,
 )
-from .m10_plus import DISPLAY_MODES, Reading, decode_display_params
+from .m10_plus import DISPLAY_MODES, SETTING_FIELDS, Params, Reading, decode_params
 
 
 async def read_snapshot(
@@ -24,17 +25,17 @@ async def read_snapshot(
 ) -> Reading:
     loop = asyncio.get_running_loop()
     result: asyncio.Future[Reading] = loop.create_future()
-    params: asyncio.Future[str | None] | None = None
+    params: asyncio.Future[Params] | None = None
 
     def notify(_characteristic: Any, raw: bytearray) -> None:
         frame = bytes(raw)
         if params is not None and not params.done():
             try:
-                mode = decode_display_params(frame, guid)
+                settings = decode_params(frame, guid)
             except ProtocolError:
                 pass
             else:
-                params.set_result(mode)
+                params.set_result(settings)
         if result.done():
             return
         try:
@@ -57,15 +58,16 @@ async def read_snapshot(
             reading = await result
         # The reported measurement page need not match the configured display mode.
         # Settings readback is optional; never discard valid sensor values on failure.
-        mode = None
+        settings = None
         params = loop.create_future()
         try:
             async with asyncio.timeout(params_timeout):
                 await client.write_gatt_char(WRITE_UUID, request_params(guid), response=False)
-                mode = await params
+                settings = await params
         except Exception:
             pass
-        return replace(reading, display_mode=mode)
+        return replace(reading, display_mode=settings.display_mode if settings else None,
+                       settings=settings.settings if settings else None)
     finally:
         if not result.done():
             result.cancel()
@@ -85,14 +87,9 @@ async def _close(client: Any) -> None:
         await client.disconnect()
 
 
-async def set_display_mode(
-    client: Any,
-    guid: bytes,
-    option: str,
-    *,
-    timeout: float = 60,
-) -> str:
-    """Set an M10+ display page and verify the actual params readback."""
+@asynccontextmanager
+async def _control_session(client: Any, guid: bytes, timeout: float):
+    """Provide one request/reply exchange at a time under a shared deadline."""
     loop = asyncio.get_running_loop()
     pending: asyncio.Future[bytes] | None = None
     expected: int | None = None
@@ -116,20 +113,58 @@ async def set_display_mode(
         return await pending
 
     try:
-        page = next((value for value, name in DISPLAY_MODES.items() if name == option), None)
-        if page is None:
-            raise ProtocolError("Unsupported display mode")
         async with asyncio.timeout(timeout):
             await client.start_notify(NOTIFY_UUID, notify)
-            ack = await exchange(DISPLAY_MODE, request_display_mode(guid, page))
-            # The ACK's body is 1 for every accepted page, not an echo of the page.
-            if len(ack) != 16 or ack[2] != 0x0C or ack[14] != 1:
-                raise ProtocolError("Display change was not acknowledged")
-            params = await exchange(PARAMS, request_params(guid))
-            if decode_display_params(params, guid) != option:
-                raise ProtocolError("Display readback did not match the requested mode")
-            return option
+            yield exchange
     finally:
         if pending is not None and not pending.done():
             pending.cancel()
         await _close(client)
+
+
+def _require_ack(ack: bytes) -> None:
+    # The ACK's body is 1 for every accepted setting, not an echo of the value.
+    if len(ack) != 16 or ack[2] != 0x0C or ack[14] != 1:
+        raise ProtocolError("Change was not acknowledged")
+
+
+async def set_display_mode(
+    client: Any,
+    guid: bytes,
+    option: str,
+    *,
+    timeout: float = 60,
+) -> str:
+    """Set an M10+ display page and verify the actual params readback."""
+    async with _control_session(client, guid, timeout) as exchange:
+        page = next((value for value, name in DISPLAY_MODES.items() if name == option), None)
+        if page is None:
+            raise ProtocolError("Unsupported display mode")
+        _require_ack(await exchange(DISPLAY_MODE, request_display_mode(guid, page)))
+        params = decode_params(await exchange(PARAMS, request_params(guid)), guid)
+        if params.display_mode != option:
+            raise ProtocolError("Display readback did not match the requested mode")
+        return option
+
+
+async def set_setting(
+    client: Any,
+    guid: bytes,
+    key: str,
+    option: str,
+    *,
+    timeout: float = 90,
+) -> Params:
+    """Read, modify exactly one byte, write, and verify the entire settings block."""
+    async with _control_session(client, guid, timeout) as exchange:
+        if key not in SETTING_FIELDS or option not in SETTING_FIELDS[key][1].values():
+            raise ProtocolError("Unsupported setting or value")
+        initial = decode_params(await exchange(PARAMS, request_params(guid)), guid)
+        desired = initial.settings.with_option(key, option)
+        if desired == initial.settings.block:
+            return initial
+        _require_ack(await exchange(SETTINGS, request_settings(guid, desired)))
+        confirmed = decode_params(await exchange(PARAMS, request_params(guid)), guid)
+        if confirmed.settings.block != desired or confirmed.display_code != initial.display_code:
+            raise ProtocolError("Settings readback did not match the requested block")
+        return confirmed

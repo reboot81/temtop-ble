@@ -19,3 +19,5 @@
 - Timeout adjustment (0.2.2): physical display changes work but verification can time out. Increase the display write/ACK/readback session budget from 20 to 60 seconds and optional poll settings readback from 5 to 30 seconds. Leave connection and measurement timeouts, strict validation and no-resend policy unchanged.
 
 - Polling interval control (0.2.3): move the existing integration option to a device-page number input, preserve the options key and defaults, use whole minutes, keep it writable even when readings are unavailable, and apply changes without reloading. Schedule a background refresh to reschedule the old polling deadline unless polling is disabled.
+
+- Device settings controls (0.3.0): the full PacketLogger capture confirms the shared 0x82 eight-byte write and its projection from 0x84. Preserve undocumented fields using a fresh read-modify-write cycle; verify all eight bytes and unchanged display after ACK. Never commit the capture or device GUID. Use separate selects for display temperature unit, clock format and EPA AQI standard. Allow 90 seconds for the three exchanges; no automatic write retries. Native HA temperature data remains Celsius.

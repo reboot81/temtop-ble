@@ -44,6 +44,27 @@
           "tvoc": "TVOC",
           "auto": "Automatisk"
         }
+      },
+      "temperature_unit": {
+        "name": "Temperaturenhet",
+        "state": {
+          "celsius": "Celsius (°C)",
+          "fahrenheit": "Fahrenheit (°F)"
+        }
+      },
+      "aqi_standard": {
+        "name": "AQI-standard",
+        "state": {
+          "epa_2012": "EPA NAAQS (2012)",
+          "epa_2024": "EPA NAAQS (2024)"
+        }
+      },
+      "clock_format": {
+        "name": "Tidsformat",
+        "state": {
+          "12h": "12 timmar",
+          "24h": "24 timmar"
+        }
       }
     },
     "number": {

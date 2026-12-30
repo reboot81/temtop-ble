@@ -19,3 +19,6 @@ Development preview, not production-ready.
 - [ ] Verify persistent BlueZ and local adapter, range, intermittent failures and proxy.
 - [ ] Confirm TVOC units, battery bars and stable BLE identity.
 - [ ] Add HA integration tests, validate HACS packaging and release.
+
+- [x] Parse full user capture offline, map the 0x82 settings block and implement the three select controls with strict read-modify-write verification (v0.3.0).
+- [ ] Verify all three settings controls and temperature reading on physical M10+; ensure AQI standard changes only AQI calculation and all other settings remain intact.
