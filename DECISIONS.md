@@ -25,3 +25,5 @@
 - Audible alerts (0.3.1): full capture confirms writable block byte 4, 0 off and 1 on. Expose a switch, using the existing read-modify-write transaction and strict readback. Calibration is explicitly deferred; no calibration command is implemented or guessed.
 
 - Settings read retry (0.3.2): the Linux capture establishes MTU 247, so the 23-byte settings command fits. The first 0x84 request was unanswered during the capture and no 0x82 write occurred. Retry only read-only params requests (5/10/15 second budgets), preserve the 90-second session deadline, strict readback, and the single-write policy. Surface the stage of a timeout without identifiers.
+
+- Firmware display (0.3.3): app reports 2.6 for raw value 26. Present integer firmware as major.minor tenths while retaining raw data in diagnostics. Confirm the encoding on another firmware version when available. User confirms Celsius/Fahrenheit and audible alerts now work on physical hardware. Delayed UI submission reported; diagnose HA action dispatch separately from BLE execution.

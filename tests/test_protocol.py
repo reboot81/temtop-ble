@@ -43,6 +43,14 @@ class DecoderTests(unittest.TestCase):
         self.assertEqual((r.pm25, r.temperature, r.humidity, r.aqi, r.co2, r.tvoc_raw, r.battery, r.firmware),
                          (5.1, 24.5, 65, 312, 610, 29, 100, 26))
 
+    def test_firmware_version(self):
+        reading = decode(sample(), GUID)
+        self.assertEqual(reading.firmware, 26)
+        self.assertEqual(reading.firmware_version, "2.6")
+        from dataclasses import replace
+        self.assertEqual(replace(reading, firmware=30).firmware_version, "3.0")
+        self.assertEqual(replace(reading, firmware=9).firmware_version, "0.9")
+
     def test_signed_temperature(self):
         self.assertEqual(decode(sample(temperature=-42), GUID).temperature, -4.2)
 

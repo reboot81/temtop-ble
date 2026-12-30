@@ -49,7 +49,7 @@ class TemtopPollingIntervalNumber(NumberEntity):
             manufacturer="Temtop",
             model=self._coordinator.model.name,
             name=f"Temtop {self._coordinator.model.name}",
-            sw_version=str(self._coordinator.data.firmware),
+            sw_version=self._coordinator.data.firmware_version,
         )
 
     @property

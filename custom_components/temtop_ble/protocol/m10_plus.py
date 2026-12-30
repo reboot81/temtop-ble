@@ -59,6 +59,11 @@ class Reading:
     settings: Settings | None = None
 
     @property
+    def firmware_version(self) -> str:
+        # The M10+ app labels raw firmware 26 (0x001A) as version 2.6.
+        return f"{self.firmware // 10}.{self.firmware % 10}"
+
+    @property
     def battery(self) -> int | None:
         return None if self.battery_bars is None else self.battery_bars * 25
 

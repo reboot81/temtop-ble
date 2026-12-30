@@ -38,7 +38,7 @@ class TemtopSelect(CoordinatorEntity[TemtopCoordinator], SelectEntity):
             manufacturer="Temtop",
             model=coordinator.model.name,
             name=f"Temtop {coordinator.model.name}",
-            sw_version=str(coordinator.data.firmware),
+            sw_version=coordinator.data.firmware_version,
         )
 
 

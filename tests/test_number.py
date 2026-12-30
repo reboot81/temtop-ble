@@ -51,6 +51,7 @@ class PollingNumberTests(unittest.IsolatedAsyncioTestCase):
         self.coordinator.address = "02:00:00:00:00:01"
         self.coordinator.model.name = "M10+"
         self.coordinator.data.firmware = 26
+        self.coordinator.data.firmware_version = "2.6"
         self.coordinator.update_interval = timedelta(minutes=12)
         self.coordinator.async_request_refresh = AsyncMock()
         self.entry.async_create_background_task.side_effect = lambda hass, coro, **kwargs: coro.close()

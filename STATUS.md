@@ -30,3 +30,9 @@ Development preview, not production-ready.
 - [x] Analyze Linux HCI capture: MTU 247; initial params request sent without a reply in the captured eight seconds; no settings write observed.
 - [x] Add bounded read-only retries and timeout stage diagnostics in v0.3.2; offline tests cover transient and persistent read failures and a missing ACK without repeating writes.
 - [ ] Verify v0.3.2 settings control on physical M10+; capture the full operation until completion or error if it still fails.
+
+- [x] User confirms audible alerts and Celsius/Fahrenheit controls work in v0.3.2 on physical hardware.
+- [x] Display raw firmware 26 as 2.6 to match the vendor app (v0.3.3).
+- [ ] Verify device registry display and firmware encoding on additional versions.
+- [ ] Investigate user-reported delayed select action until clicking elsewhere; distinguish frontend dispatch from BLE timing.
+- [ ] TODO (deferred): OTA upgrade; no BLE transfer captured when app reported current firmware as latest.
