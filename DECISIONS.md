@@ -17,3 +17,5 @@
 - Display state correction (0.2.1): user reports automatic mode despite selecting another page. Poll 0x84 explicitly and use the same validated params decoder as display writes; never overwrite configured mode with the measurement page. Bound optional readback to five seconds and preserve valid measurements when it fails. Actual params offset still requires hardware verification.
 
 - Timeout adjustment (0.2.2): physical display changes work but verification can time out. Increase the display write/ACK/readback session budget from 20 to 60 seconds and optional poll settings readback from 5 to 30 seconds. Leave connection and measurement timeouts, strict validation and no-resend policy unchanged.
+
+- Polling interval control (0.2.3): move the existing integration option to a device-page number input, preserve the options key and defaults, use whole minutes, keep it writable even when readings are unavailable, and apply changes without reloading. Schedule a background refresh to reschedule the old polling deadline unless polling is disabled.

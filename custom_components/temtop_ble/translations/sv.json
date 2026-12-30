@@ -18,16 +18,6 @@
       "no_devices_found": "Ingen kompatibel mätare hittades. Stäng Temtop-appen och slå på skärmen."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Avläsningsintervall",
-        "data": {
-          "interval": "Minuter mellan avläsningar"
-        }
-      }
-    }
-  },
   "entity": {
     "sensor": {
       "tvoc": {
@@ -54,6 +44,11 @@
           "tvoc": "TVOC",
           "auto": "Automatisk"
         }
+      }
+    },
+    "number": {
+      "polling_interval": {
+        "name": "Avläsningsintervall"
       }
     }
   }

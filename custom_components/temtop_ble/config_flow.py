@@ -2,12 +2,11 @@
 
 import voluptuous as vol
 from homeassistant.components.bluetooth import BluetoothServiceInfoBleak, async_discovered_service_info
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_ADDRESS
-from homeassistant.core import callback
 from homeassistant.helpers.device_registry import format_mac
 
-from .const import CONF_GUID, CONF_INTERVAL, CONF_MODEL, DEFAULT_INTERVAL, DOMAIN, MAX_INTERVAL, MIN_INTERVAL
+from .const import CONF_GUID, CONF_MODEL, DOMAIN
 from .protocol.models import model_for_name
 
 
@@ -65,22 +64,4 @@ class TemtopConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_MODEL: model.name,
                 CONF_GUID: model.guid(self._selected.name).hex(),
             },
-        )
-
-    @staticmethod
-    @callback
-    def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        return TemtopOptionsFlow()
-
-
-class TemtopOptionsFlow(OptionsFlow):
-    async def async_step_init(self, user_input=None) -> ConfigFlowResult:
-        if user_input is not None:
-            return self.async_create_entry(title="", data=user_input)
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema({
-                vol.Required(CONF_INTERVAL, default=self.config_entry.options.get(CONF_INTERVAL, DEFAULT_INTERVAL)):
-                    vol.All(vol.Coerce(int), vol.Range(min=MIN_INTERVAL, max=MAX_INTERVAL))
-            }),
         )

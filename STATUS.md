@@ -13,7 +13,8 @@ Development preview, not production-ready.
 - [x] User reports physical display changes work, but control verification can exceed the old timeout.
 - [x] Increase control and optional parameter readback timeouts in v0.2.2; exercise both default timeout budgets offline.
 - [ ] Verify v0.2.2 confirmation and readback on physical M10+ in Home Assistant.
-- [ ] Verify unload/options flow and sustained polling.
+- [x] Move polling interval to a device-page number control in v0.2.3; offline tests with simulated HA APIs verify persistence, bounds, unchanged value, disabled polling and setup.
+- [ ] Verify device-page placement, restart persistence, unload and sustained polling on Home Assistant.
 - [ ] Verify on a physical M10+; compare all values and snapshot response with display.
 - [ ] Verify persistent BlueZ and local adapter, range, intermittent failures and proxy.
 - [ ] Confirm TVOC units, battery bars and stable BLE identity.

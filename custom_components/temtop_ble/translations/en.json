@@ -18,16 +18,6 @@
       "no_devices_found": "No supported monitor found. Close the Temtop phone app and turn on the display."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Polling interval",
-        "data": {
-          "interval": "Minutes between readings"
-        }
-      }
-    }
-  },
   "entity": {
     "sensor": {
       "tvoc": {
@@ -54,6 +44,11 @@
           "tvoc": "TVOC",
           "auto": "Automatic"
         }
+      }
+    },
+    "number": {
+      "polling_interval": {
+        "name": "Polling interval"
       }
     }
   }

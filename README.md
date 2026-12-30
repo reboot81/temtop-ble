@@ -2,7 +2,7 @@
 
 Experimental native Home Assistant custom integration for the Temtop M10+ air quality monitor. No MQTT, vendor cloud or separate container. Uses Home Assistant's Bluetooth manager for discovery and active GATT connections.
 
-**Status: 0.2.2 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; the user reports that display writes work, but confirmation can time out. Version 0.2.1 reads the configured display mode from the parameter reply during every poll rather than trusting the measurement page. Version 0.2.2 increases the display control session timeout from 20 to 60 seconds and the optional settings readback during polling from 5 to 30 seconds. Bluetooth Proxy compatibility is a design goal, not a verified feature.
+**Status: 0.2.3 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; the user reports that display writes work, but confirmation can time out. Version 0.2.1 reads the configured display mode from the parameter reply during every poll rather than trusting the measurement page. Version 0.2.2 increases the display control session timeout from 20 to 60 seconds and the optional settings readback during polling from 5 to 30 seconds. Version 0.2.3 moves the polling interval from integration options to a number control on the device page. Bluetooth Proxy compatibility is a design goal, not a verified feature.
 
 ## Installation
 
@@ -10,7 +10,7 @@ Requires Home Assistant 2026.12 or newer (initial target, not a verified compati
 
 - In HACS, add this repository URL as a custom repository, category Integration, download Temtop BLE, and restart Home Assistant. Alternatively copy `custom_components/temtop_ble` into the corresponding Home Assistant config directory and restart.
 - Navigate to Settings > Devices & services. Accept the discovered monitor or add Temtop BLE manually.
-- Configure the polling interval in the integration options (1–60 minutes; default 5).
+- On the monitor device page, use the Polling interval number control (1–60 minutes, default 5). Existing settings are preserved. Changes apply without reloading the integration.
 
 ## Entities
 
@@ -18,7 +18,7 @@ PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), C
 
 ## Limitations
 
-Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection or write support for settings other than the display page. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the entities become unavailable. Bluetooth proxies must support active connections.
+Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection or write support for settings other than the display page. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the measurement and display entities become unavailable; the local polling interval control remains available while the integration is loaded. Bluetooth proxies must support active connections.
 
 ## Development
 
