@@ -5,11 +5,12 @@
         "title": "Select monitor",
         "data": {
           "address": "Bluetooth device"
-        }
+        },
+        "description": "Make sure your phone is disconnected from the monitor and close the Temtop app. Setup may take a couple of minutes."
       },
       "bluetooth_confirm": {
-        "title": "Add monitor",
-        "description": "Set up {name}?"
+        "title": "Add Temtop M10+",
+        "description": "Make sure your phone is disconnected from {name} and close the Temtop app before continuing. Setup may take a couple of minutes. Please wait until it finishes."
       }
     },
     "abort": {

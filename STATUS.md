@@ -37,3 +37,5 @@ Development preview, not production-ready.
 - [x] Document user-observed focus-loss behavior, Bluetooth icon toggling, ~30-second operation latency and the navigate-back/reopen workflow. User accepts current behavior.
 - [ ] Optional future investigation: measure the contribution of connection establishment, lock wait and BLE request timing if latency becomes a concern.
 - [ ] TODO (deferred): OTA upgrade; no BLE transfer captured when app reported current firmware as latest.
+
+- [x] Add phone-disconnection and setup-latency guidance to the discovery and manual setup dialogs in English and Swedish (v0.3.4).

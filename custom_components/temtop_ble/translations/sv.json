@@ -5,11 +5,12 @@
         "title": "Välj mätare",
         "data": {
           "address": "Bluetooth-enhet"
-        }
+        },
+        "description": "Se till att telefonen inte är ansluten till mätaren och stäng Temtop-appen. Konfigurationen kan ta ett par minuter."
       },
       "bluetooth_confirm": {
-        "title": "Lägg till mätare",
-        "description": "Konfigurera {name}?"
+        "title": "Lägg till Temtop M10+",
+        "description": "Se till att telefonen inte är ansluten till {name} och stäng Temtop-appen innan du fortsätter. Konfigurationen kan ta ett par minuter. Vänta tills den är klar."
       }
     },
     "abort": {

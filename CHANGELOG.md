@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Clarify first-time setup: disconnect the phone, close the Temtop app and allow a couple of minutes for the initial connection.
+
 ## 0.3.3
 
 - Present firmware as a version string (raw 26 → 2.6).
