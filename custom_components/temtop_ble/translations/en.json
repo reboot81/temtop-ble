@@ -71,6 +71,11 @@
       "polling_interval": {
         "name": "Polling interval"
       }
+    },
+    "switch": {
+      "audible_alerts": {
+        "name": "Audible alerts"
+      }
     }
   }
 }

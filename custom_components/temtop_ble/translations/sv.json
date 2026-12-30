@@ -71,6 +71,11 @@
       "polling_interval": {
         "name": "Avläsningsintervall"
       }
+    },
+    "switch": {
+      "audible_alerts": {
+        "name": "Ljudvarningar"
+      }
     }
   }
 }

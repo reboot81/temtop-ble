@@ -22,3 +22,7 @@ Development preview, not production-ready.
 
 - [x] Parse full user capture offline, map the 0x82 settings block and implement the three select controls with strict read-modify-write verification (v0.3.0).
 - [ ] Verify all three settings controls and temperature reading on physical M10+; ensure AQI standard changes only AQI calculation and all other settings remain intact.
+
+- [x] Add audible alerts switch from full capture (v0.3.1); synthetic round-trip tests preserve unrelated bytes.
+- [ ] Verify audible alerts switch and all other settings on the physical monitor.
+- [ ] TODO (deferred): calibration. Document the vendor procedure and prerequisites, capture the complete BLE exchange and verify which sensors and stored values are affected before implementing a deliberately invoked control. Do not send unknown calibration commands.

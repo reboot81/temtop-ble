@@ -21,3 +21,5 @@
 - Polling interval control (0.2.3): move the existing integration option to a device-page number input, preserve the options key and defaults, use whole minutes, keep it writable even when readings are unavailable, and apply changes without reloading. Schedule a background refresh to reschedule the old polling deadline unless polling is disabled.
 
 - Device settings controls (0.3.0): the full PacketLogger capture confirms the shared 0x82 eight-byte write and its projection from 0x84. Preserve undocumented fields using a fresh read-modify-write cycle; verify all eight bytes and unchanged display after ACK. Never commit the capture or device GUID. Use separate selects for display temperature unit, clock format and EPA AQI standard. Allow 90 seconds for the three exchanges; no automatic write retries. Native HA temperature data remains Celsius.
+
+- Audible alerts (0.3.1): full capture confirms writable block byte 4, 0 off and 1 on. Expose a switch, using the existing read-modify-write transaction and strict readback. Calibration is explicitly deferred; no calibration command is implemented or guessed.

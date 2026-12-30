@@ -12,6 +12,7 @@ DISPLAY_MODES = {1: "pm25", 2: "aqi", 3: "co2", 4: "tvoc", 5: "auto"}
 SETTING_FIELDS = {
     "temperature_unit": (0, {1: "celsius", 2: "fahrenheit"}),
     "aqi_standard": (3, {0: "epa_2012", 1: "epa_2024"}),
+    "audible_alerts": (4, {0: "off", 1: "on"}),
     "clock_format": (7, {1: "12h", 2: "24h"}),
 }
 

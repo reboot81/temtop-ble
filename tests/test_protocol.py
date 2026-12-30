@@ -365,6 +365,20 @@ class SettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result.settings.block[index], code)
             self.assertEqual(result.settings.option(key), option)
 
+    async def test_audible_alerts_round_trip(self):
+        client = SettingsClient()
+        original = client.block
+        self.assertEqual(decode_params(settings_reply(original), GUID).settings.option("audible_alerts"), "on")
+        for value, code in (("off", 0), ("on", 1)):
+            result = await set_setting(client, GUID, "audible_alerts", value)
+            self.assertEqual(result.settings.option("audible_alerts"), value)
+            self.assertEqual(result.settings.block, original[:4] + bytes((code,)) + original[5:])
+        self.assertEqual(client.block, original)
+
+    def test_unknown_alert_value(self):
+        block = bytes((1, 0, 0, 1, 255, 0, 0, 2))
+        self.assertIsNone(decode_params(settings_reply(block), GUID).settings.option("audible_alerts"))
+
     async def test_invalid_or_missing_initial_read_prevents_write(self):
         for failure in ("missing_initial", "invalid_initial"):
             client = SettingsClient(failure=failure)

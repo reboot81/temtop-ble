@@ -20,7 +20,7 @@ async def async_setup_entry(
     if coordinator.model.name == "M10+":
         async_add_entities([
             TemtopDisplaySelect(coordinator),
-            *(TemtopSettingSelect(coordinator, key) for key in SETTING_FIELDS),
+            *(TemtopSettingSelect(coordinator, key) for key in SETTING_FIELDS if key != "audible_alerts"),
         ])
 
 
