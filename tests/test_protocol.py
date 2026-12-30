@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
 PACKAGE = Path(__file__).resolve().parents[1] / "custom_components" / "temtop_ble"
 package = types.ModuleType("temtop_ble")
@@ -255,6 +256,12 @@ class SnapshotParamsClient(FakeClient):
 
 
 class SnapshotDisplayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_default_params_timeout(self):
+        client = SnapshotParamsClient()
+        with patch("temtop_ble.protocol.transport.asyncio.timeout", wraps=asyncio.timeout) as timeout:
+            await read_snapshot(client, GUID, decode)
+        self.assertIn(unittest.mock.call(30), timeout.call_args_list)
+
     async def test_params_override_measurement_display(self):
         for page, mode in enumerate(("pm25", "aqi", "co2", "tvoc", "auto"), 1):
             with self.subTest(page=page):
@@ -280,6 +287,12 @@ class SnapshotDisplayTests(unittest.IsolatedAsyncioTestCase):
 
 
 class DisplayControlTests(unittest.IsolatedAsyncioTestCase):
+    async def test_default_control_timeout(self):
+        client = ControlClient()
+        with patch("temtop_ble.protocol.transport.asyncio.timeout", wraps=asyncio.timeout) as timeout:
+            await set_display_mode(client, GUID, "co2")
+        self.assertIn(unittest.mock.call(60), timeout.call_args_list)
+
     async def test_all_modes_confirmed(self):
         for number, option in enumerate(("pm25", "aqi", "co2", "tvoc", "auto"), 1):
             with self.subTest(option=option):

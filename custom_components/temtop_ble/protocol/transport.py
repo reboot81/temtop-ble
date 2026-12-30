@@ -20,7 +20,7 @@ async def read_snapshot(
     decode: Callable[[bytes, bytes], Reading | None],
     *,
     timeout: float = 65,
-    params_timeout: float = 5,
+    params_timeout: float = 30,
 ) -> Reading:
     loop = asyncio.get_running_loop()
     result: asyncio.Future[Reading] = loop.create_future()
@@ -90,7 +90,7 @@ async def set_display_mode(
     guid: bytes,
     option: str,
     *,
-    timeout: float = 20,
+    timeout: float = 60,
 ) -> str:
     """Set an M10+ display page and verify the actual params readback."""
     loop = asyncio.get_running_loop()
