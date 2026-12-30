@@ -21,7 +21,7 @@ from temtop_ble.protocol.transport import read_snapshot  # noqa: E402
 GUID = guid_from_name("M10+_12345678901234567890")
 
 
-def sample(*, opcode=0xE1, temperature=245, humidity=65, aqi=312, bars=4):
+def sample(*, opcode=0xE1, temperature=245, humidity=65, aqi=312, bars=4, display_page=3):
     # Synthetic test vector based on the documented M10+ layout.
     from struct import pack_into
     frame = bytearray(47)
@@ -30,6 +30,7 @@ def sample(*, opcode=0xE1, temperature=245, humidity=65, aqi=312, bars=4):
     pack_into(">HhHHHH", frame, 22, 51, temperature, humidity, aqi, 610, 29)
     frame[34] = bars
     frame[35] = 1
+    frame[42] = display_page
     frame[44:46] = b"\x00\x1a"
     frame[-1] = checksum(frame[2:-1])
     return bytes(frame)
@@ -48,6 +49,21 @@ class DecoderTests(unittest.TestCase):
         for bars in range(5):
             self.assertEqual(decode(sample(bars=bars), GUID).battery, bars * 25)
         self.assertIsNone(decode(sample(bars=255), GUID).battery)
+
+    def test_display_page_modes(self):
+        for page, mode in enumerate(("pm25", "aqi", "co2", "tvoc", "auto"), 1):
+            with self.subTest(page=page):
+                self.assertEqual(decode(sample(display_page=page), GUID).display_mode, mode)
+
+    def test_unknown_display_page(self):
+        for page in (0, 6, 255):
+            with self.subTest(page=page):
+                reading = decode(sample(display_page=page), GUID)
+                self.assertIsNone(reading.display_mode)
+                self.assertEqual(reading.co2, 610)
+
+    def test_display_page_snapshot(self):
+        self.assertEqual(decode(sample(opcode=0x80, display_page=4), GUID).display_mode, "tvoc")
 
     def test_snapshot(self):
         self.assertEqual(decode(sample(opcode=0x80), GUID).co2, 610)

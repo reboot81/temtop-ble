@@ -15,12 +15,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import TemtopConfigEntry
 from .coordinator import TemtopCoordinator
-from .protocol.m10_plus import Reading
+from .protocol.m10_plus import DISPLAY_MODES, Reading
 
 
 @dataclass(frozen=True, kw_only=True)
 class Description(SensorEntityDescription):
-    value: Callable[[Reading], int | float | None]
+    value: Callable[[Reading], int | float | str | None]
 
 
 MEASUREMENT = SensorStateClass.MEASUREMENT
@@ -31,6 +31,7 @@ DESCRIPTIONS = (
     Description(key="aqi", device_class=SensorDeviceClass.AQI, state_class=MEASUREMENT, value=lambda r: r.aqi),
     Description(key="co2", device_class=SensorDeviceClass.CO2, native_unit_of_measurement=CONCENTRATION_PARTS_PER_MILLION, state_class=MEASUREMENT, value=lambda r: r.co2),
     Description(key="tvoc", translation_key="tvoc", state_class=MEASUREMENT, value=lambda r: r.tvoc_raw),
+    Description(key="display_mode", translation_key="display_mode", device_class=SensorDeviceClass.ENUM, options=list(DISPLAY_MODES.values()), entity_category=EntityCategory.DIAGNOSTIC, value=lambda r: r.display_mode),
     Description(key="battery", device_class=SensorDeviceClass.BATTERY, native_unit_of_measurement=PERCENTAGE, state_class=MEASUREMENT, entity_category=EntityCategory.DIAGNOSTIC, value=lambda r: r.battery),
 )
 
@@ -55,5 +56,5 @@ class TemtopSensor(CoordinatorEntity[TemtopCoordinator], SensorEntity):
         )
 
     @property
-    def native_value(self) -> int | float | None:
+    def native_value(self) -> int | float | str | None:
         return self.entity_description.value(self.coordinator.data)

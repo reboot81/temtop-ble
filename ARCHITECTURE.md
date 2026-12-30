@@ -7,3 +7,5 @@ The transport subscribes to notifications, tries the read-only 0x80 request, and
 The model registry separates shared framing and transport from the M10+ decoder. Add a model only after capturing and validating its advertisement, frame format, sensor semantics and scaling. Extend entity descriptions per model before supporting another model.
 
 Diagnostics expose only model, firmware, update interval and successful-update status. Neither device identity nor raw frames are included.
+
+The M10+ display page in byte 42 maps to a diagnostic enum; unknown values are reported as unknown rather than rejecting otherwise valid measurements. Future display writes must use the same managed BLE session path as polling and verify the resulting reported state.

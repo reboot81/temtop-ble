@@ -9,3 +9,5 @@
 - Keep checksum, GUID and length validation strict. No lenient production mode.
 - Apache-2.0 for original code; credit the protocol research, with preserved notices for any reused material.
 - Target HA 2026.12 initially. Confirm actual dependencies and runtime compatibility before advertising support.
+
+- Display mode readback uses byte 42 of the validated 47-byte frame, per upstream protocol research. Do not send a guessed settings write; capture and validate the actual command before implementing a SelectEntity.

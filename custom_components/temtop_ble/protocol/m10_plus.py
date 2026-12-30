@@ -8,6 +8,9 @@ from struct import unpack_from
 from .framing import CURRENT, PUSH, ProtocolError, validate_frame
 
 
+DISPLAY_MODES = {1: "pm25", 2: "aqi", 3: "co2", 4: "tvoc", 5: "auto"}
+
+
 @dataclass(frozen=True, slots=True)
 class Reading:
     pm25: float
@@ -18,6 +21,7 @@ class Reading:
     tvoc_raw: int
     battery_bars: int | None
     firmware: int
+    display_mode: str | None = None
 
     @property
     def battery(self) -> int | None:
@@ -35,4 +39,5 @@ def decode(frame: bytes, guid: bytes) -> Reading | None:
         raise ProtocolError("Invalid M10+ humidity")
     bars = frame[34]
     return Reading(pm25 / 10, temperature / 10, humidity, aqi, co2, tvoc,
-                   bars if bars <= 4 else None, unpack_from(">H", frame, 44)[0])
+                   bars if bars <= 4 else None, unpack_from(">H", frame, 44)[0],
+                   DISPLAY_MODES.get(frame[42]))

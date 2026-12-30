@@ -1,11 +1,48 @@
 {
   "config": {
     "step": {
-      "user": {"title": "Välj mätare", "data": {"address": "Bluetooth-enhet"}},
-      "bluetooth_confirm": {"title": "Lägg till mätare", "description": "Konfigurera {name}?"}
+      "user": {
+        "title": "Välj mätare",
+        "data": {
+          "address": "Bluetooth-enhet"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Lägg till mätare",
+        "description": "Konfigurera {name}?"
+      }
     },
-    "abort": {"already_configured": "Enheten är redan konfigurerad.", "not_supported": "Enheten stöds inte eller går inte att ansluta till.", "no_devices_found": "Ingen kompatibel mätare hittades. Stäng Temtop-appen och slå på skärmen."}
+    "abort": {
+      "already_configured": "Enheten är redan konfigurerad.",
+      "not_supported": "Enheten stöds inte eller går inte att ansluta till.",
+      "no_devices_found": "Ingen kompatibel mätare hittades. Stäng Temtop-appen och slå på skärmen."
+    }
   },
-  "options": {"step":{"init":{"title":"Avläsningsintervall","data":{"interval":"Minuter mellan avläsningar"}}}},
-  "entity": {"sensor":{"tvoc":{"name":"TVOC (råvärde)"}}}
+  "options": {
+    "step": {
+      "init": {
+        "title": "Avläsningsintervall",
+        "data": {
+          "interval": "Minuter mellan avläsningar"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "tvoc": {
+        "name": "TVOC (råvärde)"
+      },
+      "display_mode": {
+        "name": "Displayläge",
+        "state": {
+          "pm25": "PM2.5",
+          "aqi": "AQI",
+          "co2": "CO₂",
+          "tvoc": "TVOC",
+          "auto": "Automatisk"
+        }
+      }
+    }
+  }
 }
