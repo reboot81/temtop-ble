@@ -13,3 +13,5 @@
 - Display mode readback uses byte 42 of the validated 47-byte frame, per upstream protocol research. Do not send a guessed settings write; capture and validate the actual command before implementing a SelectEntity.
 
 - Display writes: user-observed iOS traffic confirms opcode 0x8B, values 1–5, constant ACK body 1 and subsequent 0x84 read. Validate the params readback before publishing new state. Captures contain a private device GUID; do not commit them. Synthetic tests use an unrelated GUID. Retain the diagnostic sensor for existing dashboards; add a separate select entity.
+
+- Display state correction (0.2.1): user reports automatic mode despite selecting another page. Poll 0x84 explicitly and use the same validated params decoder as display writes; never overwrite configured mode with the measurement page. Bound optional readback to five seconds and preserve valid measurements when it fails. Actual params offset still requires hardware verification.

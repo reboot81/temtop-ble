@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from struct import unpack_from
 
-from .framing import CURRENT, PUSH, ProtocolError, validate_frame
+from .framing import CURRENT, PARAMS, PUSH, ProtocolError, validate_frame
 
 
 DISPLAY_MODES = {1: "pm25", 2: "aqi", 3: "co2", 4: "tvoc", 5: "auto"}
@@ -41,3 +41,9 @@ def decode(frame: bytes, guid: bytes) -> Reading | None:
     return Reading(pm25 / 10, temperature / 10, humidity, aqi, co2, tvoc,
                    bars if bars <= 4 else None, unpack_from(">H", frame, 44)[0],
                    DISPLAY_MODES.get(frame[42]))
+
+def decode_display_params(frame: bytes, guid: bytes) -> str | None:
+    """Decode the configured display page from the parameter reply."""
+    if validate_frame(frame, guid) != PARAMS or len(frame) != 27 or frame[2] != 0x17:
+        raise ProtocolError("Unexpected M10+ params reply")
+    return DISPLAY_MODES.get(frame[22])

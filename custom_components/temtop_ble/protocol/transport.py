@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from .framing import (
     DISPLAY_MODE, NOTIFY_UUID, PARAMS, WRITE_UUID, ProtocolError, request_current,
     request_display_mode, request_params, validate_frame,
 )
-from .m10_plus import DISPLAY_MODES, Reading
+from .m10_plus import DISPLAY_MODES, Reading, decode_display_params
 
 
 async def read_snapshot(
@@ -19,15 +20,25 @@ async def read_snapshot(
     decode: Callable[[bytes, bytes], Reading | None],
     *,
     timeout: float = 65,
+    params_timeout: float = 5,
 ) -> Reading:
     loop = asyncio.get_running_loop()
     result: asyncio.Future[Reading] = loop.create_future()
+    params: asyncio.Future[str | None] | None = None
 
     def notify(_characteristic: Any, raw: bytearray) -> None:
+        frame = bytes(raw)
+        if params is not None and not params.done():
+            try:
+                mode = decode_display_params(frame, guid)
+            except ProtocolError:
+                pass
+            else:
+                params.set_result(mode)
         if result.done():
             return
         try:
-            reading = decode(bytes(raw), guid)
+            reading = decode(frame, guid)
         except ProtocolError:
             return
         if reading is not None:
@@ -43,10 +54,23 @@ async def read_snapshot(
             except Exception:
                 # A failed write does not prevent the monitor from pushing readings.
                 pass
-            return await result
+            reading = await result
+        # The reported measurement page need not match the configured display mode.
+        # Settings readback is optional; never discard valid sensor values on failure.
+        mode = None
+        params = loop.create_future()
+        try:
+            async with asyncio.timeout(params_timeout):
+                await client.write_gatt_char(WRITE_UUID, request_params(guid), response=False)
+                mode = await params
+        except Exception:
+            pass
+        return replace(reading, display_mode=mode)
     finally:
         if not result.done():
             result.cancel()
+        if params is not None and not params.done():
+            params.cancel()
         await _close(client)
 
 async def _close(client: Any) -> None:
@@ -102,9 +126,7 @@ async def set_display_mode(
             if len(ack) != 16 or ack[2] != 0x0C or ack[14] != 1:
                 raise ProtocolError("Display change was not acknowledged")
             params = await exchange(PARAMS, request_params(guid))
-            if len(params) != 27 or params[2] != 0x17:
-                raise ProtocolError("Unexpected M10+ params reply")
-            if DISPLAY_MODES.get(params[22]) != option:
+            if decode_display_params(params, guid) != option:
                 raise ProtocolError("Display readback did not match the requested mode")
             return option
     finally:

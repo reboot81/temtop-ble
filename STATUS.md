@@ -9,7 +9,8 @@ Development preview, not production-ready.
 - [x] Offline display mode decoder and diagnostic entity (v0.1.1).
 - [x] User capture of original iOS app writes for all five display modes (0x8B), ACK and 0x84 request.
 - [x] Implement M10+ select control with validated ACK and parameter readback; offline transport tests.
-- [ ] Verify v0.2.0 control and readback on physical M10+ in Home Assistant (capture replies were truncated before the display byte).
+- [x] Correct display-state polling in v0.2.1; synthetic tests cover conflicting measurement/parameter values and absent, corrupt or unknown settings replies.
+- [ ] Verify v0.2.1 control and readback on physical M10+ in Home Assistant (capture replies were truncated before the display byte).
 - [ ] Verify unload/options flow and sustained polling.
 - [ ] Verify on a physical M10+; compare all values and snapshot response with display.
 - [ ] Verify persistent BlueZ and local adapter, range, intermittent failures and proxy.

@@ -2,7 +2,7 @@
 
 Experimental native Home Assistant custom integration for the Temtop M10+ air quality monitor. No MQTT, vendor cloud or separate container. Uses Home Assistant's Bluetooth manager for discovery and active GATT connections.
 
-**Status: 0.2.0 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; actual writes from the integration still need hardware verification. Bluetooth Proxy compatibility is a design goal, not a verified feature.
+**Status: 0.2.1 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; actual writes from the integration still need hardware verification. Version 0.2.1 reads the configured display mode from the parameter reply during every poll rather than trusting the measurement page. Bluetooth Proxy compatibility is a design goal, not a verified feature.
 
 ## Installation
 
@@ -14,7 +14,7 @@ Requires Home Assistant 2026.12 or newer (initial target, not a verified compati
 
 ## Entities
 
-PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is exposed as both a diagnostic enum and a select control (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. Control is confirmed via an explicit device-parameter readback, not optimistic state. Close the phone app before using the control. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
+PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is exposed as both a diagnostic enum and a select control (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. The configured display mode is read via a separate device-parameter request on every poll and after every control operation. Missing or invalid settings replies leave the display mode unknown without discarding valid measurements. Control is not optimistic. Close the phone app before using the control. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
 
 ## Limitations
 

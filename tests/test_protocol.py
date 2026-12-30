@@ -142,7 +142,12 @@ class FakeClient:
     async def write_gatt_char(self, uuid, data, response):
         if self.push:
             self.callback(None, bytearray(b"bad"))
-            self.callback(None, bytearray(sample()))
+            if data[3] == 0x84:
+                body = bytearray(12)
+                body[8] = 3
+                self.callback(None, bytearray(control_reply(0x84, bytes(body))))
+            else:
+                self.callback(None, bytearray(sample()))
         if self.write_fails:
             raise OSError("Write unsupported")
 
@@ -222,6 +227,56 @@ class ControlClient(FakeClient):
         if self.bad_checksum:
             packet = packet[:-1] + bytes((packet[-1] ^ 1,))
         self.callback(None, bytearray(packet))
+
+
+class SnapshotParamsClient(FakeClient):
+    def __init__(self, *, page=3, reply="valid"):
+        super().__init__()
+        self.page = page
+        self.reply = reply
+        self.writes = []
+
+    async def write_gatt_char(self, uuid, data, response):
+        self.writes.append(data[3])
+        if data[3] == 0x80:
+            self.callback(None, bytearray(sample(display_page=5)))
+        elif data[3] == 0x84:
+            if self.reply == "missing":
+                return
+            body = bytearray(12)
+            body[8] = self.page
+            guid = bytes(10) if self.reply == "wrong_guid" else GUID
+            packet = control_reply(0x84, bytes(body), guid)
+            if self.reply == "bad_checksum":
+                packet = packet[:-1] + bytes((packet[-1] ^ 1,))
+            elif self.reply == "short":
+                packet = control_reply(0x84, b"\x01")
+            self.callback(None, bytearray(packet))
+
+
+class SnapshotDisplayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_params_override_measurement_display(self):
+        for page, mode in enumerate(("pm25", "aqi", "co2", "tvoc", "auto"), 1):
+            with self.subTest(page=page):
+                client = SnapshotParamsClient(page=page)
+                reading = await read_snapshot(client, GUID, decode)
+                self.assertEqual(reading.display_mode, mode)
+                self.assertEqual(reading.co2, 610)
+                self.assertEqual(client.writes, [0x80, 0x84])
+                self.assertTrue(client.closed)
+
+    async def test_missing_or_invalid_params_preserve_measurements_not_mode(self):
+        for reply in ("missing", "wrong_guid", "bad_checksum", "short"):
+            with self.subTest(reply=reply):
+                client = SnapshotParamsClient(reply=reply)
+                reading = await read_snapshot(client, GUID, decode, params_timeout=0.01)
+                self.assertIsNone(reading.display_mode)
+                self.assertEqual(reading.co2, 610)
+                self.assertTrue(client.closed)
+
+    async def test_unknown_params_mode(self):
+        client = SnapshotParamsClient(page=255)
+        self.assertIsNone((await read_snapshot(client, GUID, decode)).display_mode)
 
 
 class DisplayControlTests(unittest.IsolatedAsyncioTestCase):
