@@ -1,36 +1,109 @@
-# Temtop BLE
+# Temtop BLE — Home Assistant integration
 
-Experimental native Home Assistant custom integration for the Temtop M10+ air quality monitor. No MQTT, vendor cloud or separate container. Uses Home Assistant's Bluetooth manager for discovery and active GATT connections.
+[![Tests](https://github.com/reboot81/temtop-ble/actions/workflows/test.yml/badge.svg)](https://github.com/reboot81/temtop-ble/actions/workflows/test.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-**Status: 0.3.3 development preview.** Version 0.1.0 was reported working on a physical M10+ with Home Assistant 2026.12.4 and a local TP-Link UB500; all seven initial entities appeared. Version 0.2.0 adds experimental display control, based on a real M10+ iOS Bluetooth trace. All five command values are documented; the user reports that display writes work, but confirmation can time out. Version 0.2.1 reads the configured display mode from the parameter reply during every poll rather than trusting the measurement page. Version 0.2.2 increases the display control session timeout from 20 to 60 seconds and the optional settings readback during polling from 5 to 30 seconds. Version 0.2.3 moves the polling interval from integration options to a number control on the device page. Version 0.3.0 adds experimental Celsius/Fahrenheit, 12/24-hour clock and EPA NAAQS 2012/2024 controls. Version 0.3.1 adds an audible alerts switch. Version 0.3.2 retries unanswered read-only parameter requests in settings control sessions and reports the timeout stage. Version 0.3.3 displays firmware 26 as 2.6, matching the vendor app; the user confirmed the audible alerts and Celsius/Fahrenheit controls work with 0.3.2. Bluetooth Proxy compatibility is a design goal, not a verified feature.
+Monitor and control your **Temtop M10+** air quality meter directly from Home Assistant over Bluetooth Low Energy (BLE).
+
+Fully local device communication. No MQTT, Temtop account, vendor cloud or separate container. Uses Home Assistant's built-in Bluetooth manager for discovery and connections.
+
+**Status:** Development preview · Home Assistant 2026.12+ · [Changelog](CHANGELOG.md)
+
+## Features
+
+- Automatic Bluetooth discovery, with manual selection of discovered monitors.
+- Air quality measurements, battery diagnostics and device firmware information.
+- Device settings accessible directly from the Home Assistant device page.
+- Verified settings readback, configurable polling and English/Swedish translations.
+
+### Sensors
+
+| Entity | Unit |
+| --- | --- |
+| PM2.5 | µg/m³ |
+| Carbon dioxide (CO₂) | ppm |
+| Temperature | °C |
+| Humidity | % |
+| Air quality index (AQI) | Device-reported index |
+| TVOC | Raw value |
+| Battery | % (estimated from battery bars) |
+| Display mode | Current setting (diagnostic) |
+
+### Controls
+
+| Entity | Options |
+| --- | --- |
+| Polling interval | 1–60 minutes; default 5 |
+| Display mode | PM2.5, AQI, CO₂, TVOC, automatic |
+| Temperature unit | Celsius / Fahrenheit |
+| Clock format | 12 / 24 hours |
+| AQI standard | EPA NAAQS 2012 / 2024 |
+| Audible alerts | On / Off |
+
+The temperature unit control changes the monitor's display, not the native Celsius measurement in Home Assistant. Control entities are usable in dashboards, scripts and automations.
 
 ## Installation
 
-Requires Home Assistant 2026.12 or newer (initial target, not a verified compatibility range), working Bluetooth, and a powered-on M10+. Close the Temtop mobile app; the device accepts one connection at a time.
+### Home Assistant Marketplace (recommended)
 
-- In HACS, add this repository URL as a custom repository, category Integration, download Temtop BLE, and restart Home Assistant. Alternatively copy `custom_components/temtop_ble` into the corresponding Home Assistant config directory and restart.
-- Navigate to Settings > Devices & services. Accept the discovered monitor or add Temtop BLE manually.
-- On the monitor device page, use the Polling interval number control (1–60 minutes, default 5). Existing settings are preserved. Changes apply without reloading the integration.
+1. Open **Settings → Marketplace** and connect GitHub if prompted.
+2. Select **Add from link** and enter `https://github.com/reboot81/temtop-ble`.
+3. Add it as an integration, if prompted for a type.
+4. Open **Temtop BLE**, install it and restart Home Assistant.
 
-## Entities
+See the [Marketplace documentation](https://www.home-assistant.io/integrations/marketplace/#custom-repositories). This is a custom repository, not a built-in Home Assistant integration.
 
-PM2.5 (µg/m³), temperature (°C), humidity (%), AQI (device-reported index), CO₂ (ppm), TVOC (raw; concentration unit not yet confirmed), battery (estimated from 0–4 bars). Display mode is exposed as both a diagnostic enum and a select control (PM2.5, AQI, CO₂, TVOC, automatic); values outside the documented range are unknown. The configured display mode is read via a separate device-parameter request on every poll and after every control operation. Missing or invalid settings replies leave the display mode unknown without discarding valid measurements. Control is not optimistic. Close the phone app before using the control. Three additional select controls configure the monitor temperature display unit, clock format and AQI standard; a switch turns audible alerts on or off. Each change reads current settings, modifies only the target byte, writes the complete device settings block and verifies the returned block; unknown or missing settings replies are not guessed. The HA temperature sensor continues to report native Celsius, independent of the monitor display setting. Firmware is shown in device information. Values are recorded by Home Assistant's Recorder.
+### Manual installation
+
+Copy the [`custom_components/temtop_ble`](custom_components/temtop_ble) directory from this repository into your Home Assistant configuration directory:
+
+```text
+config/
+└── custom_components/
+    └── temtop_ble/
+```
+
+Restart Home Assistant.
+
+## Setup
+
+1. Ensure Home Assistant has a working Bluetooth adapter and the M10+ is powered on.
+2. Close the Temtop mobile app.
+3. Go to **Settings → Devices & services**.
+4. Add the discovered monitor, or select **Add integration → Temtop BLE** and choose the device.
+5. On the device page, adjust the polling interval if needed. No YAML configuration is required.
 
 ## Using the controls
 
-The integration opens a new BLE connection for each polling session or device control operation and closes it when finished. The Bluetooth icon on the monitor may turn on and off as a result. Operations are serialized and settings are read back before being reported as confirmed. A settings change has taken around 30 seconds in testing on a local Bluetooth adapter; this is not a guaranteed response time. Connection setup and waiting for parameter replies contribute to the perceived delay. The exact timing breakdown has not been measured.
+The integration establishes a new BLE connection for every polling session or device control operation, then disconnects. The monitor's Bluetooth icon may turn on and off as a result.
 
-On the reported Home Assistant device page, a selection can appear to take effect only after the control loses focus. If changing multiple settings:
+Settings changes are performed one at a time and verified by reading them back. A change can take around 30 seconds in the tested setup, including connection establishment and reply handling. An unconfirmed write is not automatically repeated.
 
-1. Change one setting and click elsewhere to leave the control.
-2. Navigate back from the device page, then reopen the integration and its device page.
+On the reported Home Assistant device page, changes may be submitted only when the control loses focus. When changing several settings:
+
+1. Change one setting, then navigate back from the device page.
+2. Reopen the device page in the integration.
 3. Confirm the previous change has completed before making the next one.
 
-This is a user-tested workflow for the observed interface behavior, not an additional BLE protocol requirement. Avoid sending several changes in quick succession, and keep the Temtop mobile app closed while using the integration.
+This is an observed UI workaround, not a Bluetooth protocol requirement.
 
-## Limitations
+## Supported hardware
 
-Only M10+ is supported. A shared GATT service does not imply matching model payloads. Frames must be 47 bytes and match the actual device GUID and checksum. The read-only snapshot opcode is attempted first, with unsolicited notifications as fallback. There is no history import, pairing, charging detection, calibration or support for writes beyond the documented display and settings controls. Calibration is deferred to a future version. Settings writes have synthetic transport tests; Celsius/Fahrenheit and audible alerts have been verified by the user on a physical M10+, while clock format and AQI standard still need physical Home Assistant verification. Negative temperature and lower battery levels are covered by synthetic tests, not verified device captures. On failed polling the measurement and display entities become unavailable; the local polling interval control remains available while the integration is loaded. Bluetooth proxies must support active connections.
+| Model | Firmware | Tested environment | Verified |
+| --- | --- | --- | --- |
+| Temtop M10+ | 2.6 | Home Assistant Container 2026.12.4, TP-Link UB500 | Discovery, initial sensors, display control, Celsius/Fahrenheit and audible alerts |
+
+Other Temtop models are not yet supported. Bluetooth proxies must support active connections; proxy compatibility has not been verified.
+
+## Known limitations
+
+- The TVOC concentration unit is unconfirmed; its sensor exposes the raw reading.
+- Battery percentage is estimated from the monitor's battery bars.
+- Clock format and AQI standard are implemented but still await physical Home Assistant verification.
+- Measurement entities become unavailable on failed polling. The local polling interval control remains available while the integration is loaded.
+- Close the mobile app when using the integration: the monitor accepts one BLE connection at a time.
+
+Calibration, OTA firmware upgrades and historical data import are not implemented. See [STATUS.md](STATUS.md) for the development backlog.
 
 ## Development
 
@@ -39,6 +112,15 @@ python -m unittest discover -s tests -v
 python -m compileall -q custom_components
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [DECISIONS.md](DECISIONS.md), [STATUS.md](STATUS.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- [Architecture](ARCHITECTURE.md)
+- [Design decisions](DECISIONS.md)
+- [Project status](STATUS.md)
+- [Changelog](CHANGELOG.md)
 
-Independent project, not affiliated with Temtop or Elitech.
+Report bugs or request features through [GitHub Issues](https://github.com/reboot81/temtop-ble/issues).
+
+## Acknowledgements
+
+Protocol research informed by [temtop-m10plus-cli](https://github.com/er0603/temtop-m10plus-cli), [temtop-m10-mqtt](https://github.com/innonate/temtop-m10-mqtt) and [hacs-temtop](https://github.com/JohnJocoo/hacs-temtop). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details.
+
+Licensed under [Apache 2.0](LICENSE). Independent project, not affiliated with Temtop or Elitech.
